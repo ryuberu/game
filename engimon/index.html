@@ -1,0 +1,3463 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>縁起モン</title>
+<meta name="description" content="賽銭を投げて縁起モンを召喚し、4匹で冒険する紅白ドット絵ゲーム。ランダムに現れるボスや金色のレア敵お年玉、経験値レベルアップ、冒険パワー、敵図鑑、新年BGM（バトル・ボス戦で変化）、保存コードで続きから遊べる。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#20040c; --bg2:#4a0a18; --ink:#fff7f8; --muted:#ffc9d4; --faint:#e58aa0;
+  --red:#e01e37; --red-d:#9d0208; --red-dd:#5c0a14; --pink:#ff8fa3; --pink-l:#ffd6de;
+  --white:#fffafa; --paper:#fff5f6; --dark:#3d0712; --gold:#ffb703;
+  --line:#ff8fa3;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100svh;color:var(--ink);
+  font-family:"DotGothic16","Hiragino Maru Gothic ProN",sans-serif;
+  background:
+    radial-gradient(circle at 85% -5%,rgba(255,143,163,.28),transparent 32rem),
+    radial-gradient(circle at 5% 30%,rgba(224,30,55,.22),transparent 28rem),
+    linear-gradient(180deg,#570d1e 0%,var(--bg2) 34%,var(--bg) 100%);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:
+    radial-gradient(circle,rgba(255,255,255,.9) 1px,transparent 1.7px),
+    radial-gradient(circle,rgba(255,182,197,.8) 1px,transparent 1.7px);
+  background-size:191px 191px,277px 277px;background-position:24px 40px,110px 150px;
+}
+main{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:14px 16px 56px}
+canvas.pixel{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.45}
+
+/* HUD */
+.hud{
+  position:sticky;top:calc(10px + env(safe-area-inset-top,0px));z-index:30;
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border:3px solid var(--white);border-radius:14px;background:rgba(61,7,18,.94);
+  box-shadow:0 5px 0 rgba(0,0,0,.5);
+}
+/* お金アイコンは他の絵と同じドット絵（canvas）で描く */
+.hud .coin{flex:0 0 auto;width:42px;height:42px}
+.hud .coin canvas{width:100%;height:100%}
+.hud-money{line-height:1.2}
+.hud-money .label{font-size:.72rem;color:var(--muted);letter-spacing:.14em}
+.hud-money .amount{font-size:1.35rem;color:#fff}
+.hud-money .amount small{font-size:.85rem;color:var(--pink-l)}
+.hud-stats{margin-left:auto;text-align:right;font-size:.82rem;color:var(--muted);line-height:1.55}
+.hud-stats b{color:#fff;font-weight:400}
+.hud-stats .boss-clear{color:var(--gold)}
+.sound-btn{flex:0 0 auto;width:42px;height:42px;border:2px solid var(--line);border-radius:9px;background:#6d1023;color:#fff;font-size:1.05rem}
+.sound-btn[aria-pressed="false"]{color:var(--faint);text-decoration:line-through}
+
+/* Title */
+.event-tag{
+  display:table;margin:26px auto 0;padding:5px 22px;border-radius:6px;background:var(--white);
+  color:var(--red-d);font-size:.9rem;letter-spacing:.22em;text-indent:.22em;transform:rotate(-1.2deg);
+  box-shadow:0 4px 0 rgba(0,0,0,.4);
+}
+h1{margin:16px 0 0;text-align:center;font-size:clamp(2.2rem,10.5vw,3.6rem);font-weight:400;line-height:1.2;letter-spacing:.03em;text-shadow:4px 4px 0 #2b0209}
+h1 .aka{color:#ff5d73;text-shadow:4px 4px 0 #4d020d}
+.lead{margin:14px auto 0;max-width:32em;text-align:center;color:var(--muted);line-height:1.95;font-size:.98rem}
+.lead b{color:#fff;font-weight:400}
+.flow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0 0;padding:0;list-style:none;font-size:.84rem}
+.flow li{padding:5px 12px;border:2px solid var(--line);border-radius:999px;background:rgba(255,255,255,.08);color:var(--pink-l)}
+.flow li b{color:#fff;font-weight:400}
+.flow .arr{border:none;background:none;padding:5px 0;color:var(--pink)}
+.reset-note{
+  display:table;margin:14px auto 0;padding:7px 16px;border:2px dashed var(--pink);border-radius:999px;
+  background:rgba(255,255,255,.08);color:var(--pink-l);font-size:.84rem;line-height:1.7;text-align:center;
+}
+.reset-note b{color:#fff;font-weight:400}
+
+/* 保存コード（続きから遊ぶ） */
+.save-box{
+  margin:16px auto 0;max-width:580px;padding:16px 18px 14px;text-align:center;
+  border:3px solid var(--white);border-radius:16px;background:rgba(61,7,18,.78);
+  box-shadow:0 6px 0 rgba(0,0,0,.45);
+}
+.save-title{margin:0;font-size:1.18rem;font-weight:400;letter-spacing:.08em;color:#fff}
+.save-box p{margin:9px 0 0;color:var(--muted);line-height:1.85;font-size:.92rem;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.save-box p b{color:#fff}
+.save-box .save-warn{color:var(--pink-l);font-size:.88rem}
+.save-label{display:block;margin:14px 0 6px;text-align:left;color:var(--pink-l);font-size:.82rem;letter-spacing:.14em}
+.save-code{
+  width:100%;min-height:76px;resize:vertical;padding:10px 12px;border:2px solid var(--pink);border-radius:11px;
+  background:#2b0209;color:#ffeef2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.8rem;line-height:1.6;word-break:break-all;
+}
+.save-code::placeholder{color:#c98a99;font-family:"Zen Maru Gothic",sans-serif}
+.save-code:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.save-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
+.save-status{min-height:1.85em;color:var(--gold) !important}
+
+/* Tabs */
+.tabs{
+  position:sticky;top:calc(84px + env(safe-area-inset-top,0px));z-index:29;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:24px;
+}
+.tab-btn{
+  min-height:56px;border:3px solid var(--white);border-radius:12px;background:#6d1023;color:var(--pink-l);
+  font-size:1.08rem;letter-spacing:.12em;text-indent:.12em;box-shadow:0 4px 0 rgba(0,0,0,.5);
+  transition:transform .08s steps(2);
+}
+.tab-btn .tab-sub{display:block;font-size:.62rem;letter-spacing:.18em;color:var(--faint);margin-top:2px}
+.tab-btn[aria-selected="true"]{background:var(--white);color:var(--red-d);transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
+.tab-btn[aria-selected="true"] .tab-sub{color:var(--red)}
+.tab-btn .badge{
+  display:inline-block;min-width:1.5em;padding:0 .3em;margin-left:.25em;border-radius:999px;
+  background:var(--red);color:#fff;font-size:.72rem;vertical-align:.15em;
+}
+.tab-btn[aria-selected="true"] .badge{background:var(--red);color:#fff}
+
+.panel{
+  margin-top:16px;border:3px solid var(--white);border-radius:18px;color:var(--dark);
+  background:
+    repeating-linear-gradient(180deg,rgba(224,30,55,.035) 0 2px,transparent 2px 4px),
+    linear-gradient(180deg,var(--white),var(--paper));
+  box-shadow:0 8px 0 rgba(0,0,0,.45);padding:20px 20px 24px;
+}
+.panel[hidden]{display:none}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;letter-spacing:.16em;color:var(--red-d)}
+.panel-head .right{color:var(--red);white-space:nowrap}
+/* 自動で進める ON/OFF（冒険パネルの見出し行に置き、1画面に収める） */
+.auto-toggle{
+  flex:0 0 auto;min-height:34px;padding:4px 14px;border:3px solid var(--pink);border-radius:999px;
+  background:#fff;color:#b04a5e;font-size:.88rem;letter-spacing:.1em;text-indent:.1em;white-space:nowrap;
+  box-shadow:0 3px 0 rgba(157,2,8,.35);transition:transform .08s steps(2);
+}
+.auto-toggle .auto-state{color:#c98a99}
+.auto-toggle[aria-pressed="true"]{
+  background:linear-gradient(180deg,#ff5d73,var(--red));border-color:var(--red-dd);color:#fff;
+  box-shadow:0 3px 0 var(--red-dd);
+}
+.auto-toggle[aria-pressed="true"] .auto-state{color:#ffe9a8}
+.auto-toggle:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(92,10,20,.55)}
+.panel h2{margin:10px 0 0;font-size:clamp(1.45rem,6vw,1.9rem);font-weight:400;line-height:1.4;color:var(--red-dd)}
+.panel .desc{margin:10px 0 0;color:#7a2436;line-height:1.9;font-size:.96rem;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.panel .desc b{color:var(--red-d)}
+
+/* Summon */
+.shrine-wrap{position:relative;margin:16px auto 0;max-width:460px;border:3px solid var(--red-dd);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#ffd6de,#fff5f6 70%);box-shadow:0 6px 0 rgba(92,10,20,.35)}
+.shrine-wrap canvas{width:100%;height:auto}
+.shrine-wrap.shaking canvas{animation:shake .7s steps(12)}
+@keyframes shake{0%,100%{transform:rotate(0)}15%{transform:rotate(-1.4deg) translateY(-3px)}30%{transform:rotate(1.4deg) translateY(2px)}45%{transform:rotate(-1.8deg)}60%{transform:rotate(1.8deg)}78%{transform:rotate(-.8deg)}}
+.coin-fly{
+  position:absolute;left:50%;top:8%;width:34px;height:34px;margin-left:-17px;
+  opacity:0;pointer-events:none;z-index:2;
+}
+.coin-fly canvas{width:100%;height:100%}
+.coin-fly.fly{animation:coinfly .75s steps(14) both}
+@keyframes coinfly{0%{opacity:1;transform:translateY(0) rotate(0)}55%{opacity:1;transform:translateY(120px) rotate(300deg) scale(.9)}100%{opacity:0;transform:translateY(168px) rotate(520deg) scale(.7)}}
+.amount-label{margin:20px 0 0;text-align:center;color:var(--red-dd);letter-spacing:.1em}
+.amount-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.amount-btn{
+  min-height:60px;border:3px solid var(--pink);border-radius:12px;background:#fff;color:var(--red-dd);
+  font-size:1.15rem;box-shadow:0 4px 0 rgba(157,2,8,.35);transition:transform .08s steps(2);
+}
+.amount-btn small{display:block;font-size:.68rem;color:#b04a5e;margin-top:2px;letter-spacing:.06em}
+.amount-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red-dd);color:#fff;transform:translateY(2px);box-shadow:0 2px 0 rgba(92,10,20,.6)}
+.amount-btn[aria-pressed="true"] small{color:var(--pink-l)}
+.rates{margin:12px 0 0;text-align:center;color:#8a3a4c;font-size:.86rem;line-height:1.8}
+.rates b{font-weight:400}
+.r-n{color:#8a3a4c}.r-r{color:#d90429}.r-sr{color:#ff477e}.r-ur{color:#c77d00}
+.first-note{margin:8px 0 0;text-align:center;color:var(--red-d);font-size:.92rem}
+.big-btn{
+  display:block;width:100%;margin-top:18px;min-height:66px;padding:14px 20px;border:3px solid var(--red-dd);
+  border-radius:14px;background:linear-gradient(180deg,#ff5d73,var(--red) 55%,var(--red-d));color:#fff;
+  font-size:1.4rem;letter-spacing:.1em;text-indent:.1em;box-shadow:0 6px 0 var(--red-dd);
+  transition:transform .08s steps(2),box-shadow .08s steps(2);
+}
+.big-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 0 var(--red-dd)}
+.big-btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--red-dd)}
+.sub-btn{
+  min-height:54px;padding:11px 24px;border-radius:12px;border:3px solid var(--red-dd);background:#fff;
+  color:var(--red-dd);font-size:1.05rem;letter-spacing:.05em;box-shadow:0 4px 0 rgba(92,10,20,.5);
+  transition:transform .08s steps(2);
+}
+.sub-btn.primary{background:var(--red);color:#fff}
+.sub-btn:hover:not(:disabled){transform:translateY(-2px)}
+.sub-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(92,10,20,.5)}
+.rescue{display:none;margin-top:14px;text-align:center}
+.rescue.show{display:block}
+.rescue p{margin:0 0 10px;color:#7a2436;line-height:1.8;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+
+/* Result card */
+.summon-result{display:none;margin-top:24px;scroll-margin-top:170px}
+.summon-result.show{display:block;animation:pop .45s steps(9) both}
+@keyframes pop{0%{opacity:0;transform:translateY(22px) scale(.97)}100%{opacity:1;transform:none}}
+.get-banner{margin:0 0 12px;text-align:center;font-size:clamp(1.5rem,7vw,2.1rem);letter-spacing:.12em;color:var(--red);text-shadow:3px 3px 0 var(--pink-l)}
+.get-banner.ur{color:#c77d00;text-shadow:3px 3px 0 #ffe9a8}
+.mon-card{border:3px solid var(--red-dd);border-radius:16px;background:#fff;padding:18px;box-shadow:0 6px 0 rgba(92,10,20,.35);text-align:center;position:relative;overflow:hidden}
+.mon-card.r3{border-color:#ff477e;box-shadow:0 6px 0 rgba(255,71,126,.4),0 0 26px rgba(255,71,126,.35)}
+.mon-card.r4{border-color:#c77d00;box-shadow:0 6px 0 rgba(199,125,0,.45),0 0 34px rgba(255,183,3,.5)}
+.mon-card .stage{position:relative;margin:6px auto 0;width:min(220px,60vw);aspect-ratio:1;display:grid;place-items:center;border:3px solid var(--pink-l);border-radius:14px;background:repeating-conic-gradient(#fff5f6 0 25%,#ffe5ec 0 50%) 0 0/28px 28px}
+.mon-card .stage canvas{width:86%;height:86%}
+.spark{position:absolute;width:9px;height:9px;pointer-events:none;animation:sparkpop .9s steps(10) both;z-index:2}
+@keyframes sparkpop{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(160deg)}}
+.rarity-tag{display:inline-block;padding:3px 16px;border:3px solid #b04a5e;border-radius:7px;color:#8a3a4c;letter-spacing:.1em;background:#fff5f6}
+.rarity-tag.r2{border-color:var(--red);color:var(--red-d);background:#ffe5ec}
+.rarity-tag.r3{border-color:#ff477e;color:#d81b60;background:#ffe0ec}
+.rarity-tag.r4{border-color:#c77d00;color:#9a6200;background:#fff3cf}
+.new-tag{display:inline-block;margin-left:8px;padding:3px 12px;border-radius:7px;background:var(--red);color:#fff;letter-spacing:.1em}
+.lvup-tag{display:inline-block;margin-left:8px;padding:3px 12px;border-radius:7px;background:var(--gold);color:#5c3800;letter-spacing:.06em}
+.mon-name{margin:14px 0 0;font-size:clamp(1.6rem,7vw,2.1rem);font-weight:400;color:var(--red-dd)}
+.mon-motif{margin:4px 0 0;color:#b04a5e;font-size:.9rem;letter-spacing:.08em}
+.stat-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stat-chip{padding:7px 16px;border:2px solid var(--pink);border-radius:10px;background:#fff5f6;color:var(--red-dd);font-size:1rem}
+.stat-chip b{color:var(--red-d);font-weight:400;font-size:1.15rem}
+.skill-box{margin:14px 0 0;border:2px solid var(--pink-l);border-radius:12px;background:#fff5f6;padding:12px 16px;text-align:left;line-height:1.85;color:#7a2436;font-family:"Zen Maru Gothic",sans-serif;font-weight:500;font-size:.95rem}
+.skill-box b{color:var(--red-d)}
+.mon-flavor{margin:12px 0 0;color:#8a3a4c;line-height:1.9;font-family:"Zen Maru Gothic",sans-serif;font-weight:500;font-size:.95rem}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
+
+/* Formation */
+.party-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px}
+.slot{border:3px dashed var(--pink);border-radius:13px;background:#fff5f6;min-height:112px;padding:8px 4px;text-align:center;color:#c98a99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.slot.filled{border-style:solid;border-color:var(--red);background:#fff;color:var(--red-dd);box-shadow:0 4px 0 rgba(157,2,8,.3)}
+.slot canvas{width:56px;height:56px}
+.slot .slot-name{font-size:.8rem;line-height:1.35}
+.slot .slot-lv{font-size:.7rem;color:#b04a5e}
+.slot .slot-empty{font-size:1.5rem}
+.owned-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.owned-card{
+  position:relative;border:3px solid var(--pink-l);border-radius:14px;background:#fff;padding:12px 10px 12px;
+  text-align:center;color:var(--dark);box-shadow:0 4px 0 rgba(157,2,8,.18);transition:transform .08s steps(2);
+}
+.owned-card:hover{transform:translateY(-2px)}
+.owned-card.selected{border-color:var(--red);background:#ffeef2;box-shadow:0 4px 0 rgba(157,2,8,.45)}
+.owned-card canvas{width:76px;height:76px;margin:0 auto}
+.owned-card .o-name{margin-top:6px;font-size:1.02rem;color:var(--red-dd);line-height:1.4}
+.owned-card .o-meta{margin-top:3px;font-size:.78rem;color:#b04a5e;line-height:1.6}
+.owned-card .o-stats{margin-top:5px;font-size:.86rem;color:#7a2436}
+.owned-card .o-rare{position:absolute;top:8px;left:9px;font-size:.74rem;letter-spacing:.08em}
+.owned-card .o-check{
+  position:absolute;top:7px;right:8px;width:26px;height:26px;border-radius:50%;display:none;
+  place-items:center;background:var(--red);color:#fff;font-size:.9rem;border:2px solid #fff;
+}
+.owned-card.selected .o-check{display:grid}
+.empty-note{margin:18px 0 0;text-align:center;color:#8a3a4c;line-height:1.95;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.formation-tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+
+/* Adventure */
+.route{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 0}
+.route .node{
+  flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  border:3px solid var(--pink);background:#fff;color:#b04a5e;font-size:.95rem;position:relative;z-index:1;
+}
+.route .node.done{background:var(--red);border-color:var(--red-dd);color:#fff}
+.route .node.now{border-color:var(--red-dd);color:var(--red-d);animation:blink 1s steps(2) infinite;box-shadow:0 0 0 4px var(--pink-l)}
+.route .node.boss{width:46px;height:46px;font-size:1.15rem}
+.route .link{flex:1 1 auto;height:4px;background:var(--pink-l);margin:0 2px}
+.route .link.done{background:var(--red)}
+@keyframes blink{50%{filter:brightness(1.25)}}
+/* minmax(0,1fr)：長い名前でも列が押し広げられず、4枚とも同じ幅になる */
+.adv-party{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px;align-items:stretch}
+.adv-member{border:3px solid var(--pink-l);border-radius:12px;background:#fff;padding:8px 4px 9px;text-align:center;position:relative;
+  min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.adv-member>div{width:100%;min-width:0}
+.adv-member::after{content:"技";position:absolute;top:4px;right:4px;width:19px;height:19px;display:grid;place-items:center;
+  border-radius:50%;background:var(--red);color:#fff;font-size:.66rem;line-height:1;border:2px solid #fff;box-shadow:0 2px 0 rgba(92,10,20,.4)}
+.adv-member:active{border-color:var(--red);background:#ffeef2;transform:scale(.96)}
+.adv-member:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.adv-member canvas{width:52px;height:52px;margin:0 auto;pointer-events:none}
+.adv-member .m-name{font-size:.74rem;color:var(--red-dd);line-height:1.35;margin-top:3px;min-height:2.7em;max-width:100%;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}
+.adv-member .m-lv{font-size:.68rem;color:#b04a5e}
+.hp-bar{height:10px;border:2px solid var(--red-dd);border-radius:999px;background:#ffe5ec;overflow:hidden;margin:5px 4px 0}
+.hp-bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#ff5d73 0 7px,var(--red) 7px 14px);transition:width .45s steps(10)}
+.hp-num{font-size:.72rem;color:#7a2436;margin-top:3px;overflow-wrap:anywhere}
+.adv-member.dead{opacity:.45;filter:grayscale(.7)}
+.adv-member.hit{animation:hitflash .4s steps(4)}
+@keyframes hitflash{0%,100%{transform:none}25%{transform:translateX(-4px);background:#ffd6de}60%{transform:translateX(4px)}}
+.enemy-stage{
+  margin-top:16px;border:3px solid var(--red-dd);border-radius:16px;text-align:center;padding:18px 16px 20px;
+  background:
+    radial-gradient(circle at 50% 30%,rgba(255,143,163,.5),transparent 65%),
+    repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),
+    linear-gradient(180deg,#6d1023,#3d0712);
+  color:#fff;box-shadow:0 6px 0 rgba(61,7,18,.5);
+}
+.enemy-stage.event-stage{background:linear-gradient(180deg,#fff,#ffeef2);color:var(--dark);border-color:var(--pink)}
+.enemy-stage canvas{width:min(168px,44vw);height:auto;margin:0 auto;aspect-ratio:1}
+.enemy-stage canvas.boss-canvas{width:min(210px,56vw)}
+.enemy-stage .e-name{margin:10px 0 0;font-size:1.35rem;letter-spacing:.05em}
+.enemy-stage .e-sub{margin:4px 0 0;color:var(--pink-l);font-size:.88rem}
+.enemy-stage.event-stage .e-sub{color:#b04a5e}
+.enemy-hp{max-width:340px;margin:12px auto 0}
+.enemy-hp .hp-bar{height:14px;background:#2b0209}
+.enemy-hp .hp-num{color:var(--pink-l);font-size:.85rem}
+.enemy-stage.shaking canvas{animation:shake .45s steps(8)}
+.enemy-stage.flash canvas{animation:flash .4s steps(4)}
+@keyframes flash{0%,100%{filter:none}30%{filter:brightness(2.4) saturate(.2)}}
+.run-info{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.run-chip{padding:5px 14px;border:2px solid var(--pink);border-radius:999px;background:#fff5f6;color:var(--red-dd);font-size:.88rem}
+.run-chip b{color:var(--red-d);font-weight:400}
+.log{
+  margin-top:10px;border:3px solid var(--red-dd);border-radius:13px;background:#2b0209;color:#ffeef2;
+  padding:9px 10px 9px 34px;position:relative;min-height:54px;
+  display:flex;align-items:center;gap:8px;
+  font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1.55;font-size:.92rem;text-align:left;
+}
+.log::before{content:"▶";position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--pink);font-size:.85rem;animation:blink 1.1s steps(2) infinite}
+.log.open{flex-direction:column;align-items:stretch;height:min(248px,42svh);overflow:hidden;font-weight:500;padding:10px 10px 10px 34px}
+.log.open::before{top:18px;transform:none}
+.log-text{flex:1 1 auto;min-width:0}
+.log.open .log-text{overflow-y:auto;min-height:0;padding-right:4px;overscroll-behavior:contain}
+.log.open .log-text p{padding:3px 0;border-bottom:1px dashed rgba(255,143,163,.25)}
+.log.open .log-text p:last-child{border-bottom:none}
+.log p{margin:0;overflow-wrap:break-word;word-break:break-word}
+/* 閉じたログでも文は切らない：長い時は全部入るまで高さを伸ばす */
+.log:not(.open){align-items:flex-start}
+.log:not(.open) .log-text p{overflow:visible}
+.log:not(.open) .log-toggle,.log:not(.open) .log-next{align-self:center}
+.log-toggle{
+  flex:0 0 auto;min-height:34px;padding:4px 12px;border:2px solid var(--pink);border-radius:999px;
+  background:transparent;color:var(--pink-l);font-size:.78rem;letter-spacing:.08em;
+}
+.log-toggle:hover{background:rgba(255,143,163,.2)}
+/* 履歴を開いている間、閉じるボタンは常にログの一番下に固定（小さめ） */
+.log-close-bottom{
+  flex:0 0 auto;align-self:center;min-height:32px;margin-top:2px;padding:3px 24px;border:2px solid var(--pink);border-radius:999px;
+  background:var(--red);color:#fff;font-size:.8rem;letter-spacing:.14em;text-indent:.14em;
+  box-shadow:0 3px 0 rgba(0,0,0,.55);
+}
+.log-next{
+  flex:0 0 auto;min-height:30px;padding:3px 10px;border:2px solid var(--gold);border-radius:999px;
+  background:rgba(255,183,3,.16);color:#ffe9a8;font-size:.74rem;letter-spacing:.06em;white-space:nowrap;
+  animation:blink 1s steps(2) infinite;
+}
+.log-close-bottom:hover{background:#ff3350}
+.log-close-bottom:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.55)}
+.log .good{color:#ffd6de}
+.log .gold-line{color:var(--gold)}
+.log .bad{color:#ff8fa3}
+/* 味方＝白ピンク／敵＝赤オレンジ で色分け */
+.log .ally{color:#fff0f3}
+.log .ally b{color:#ff8fa3}
+.log .enemy-line{color:#ff9e7a}
+.log .enemy-line b{color:#ffb703}
+.log .tag-ally,.log .tag-enemy{display:inline-block;padding:0 7px;margin-right:6px;border-radius:5px;font-size:.74rem;letter-spacing:.08em;vertical-align:.08em}
+.log .tag-ally{background:#ffd6de;color:#9d0208}
+.log .tag-enemy{background:#e01e37;color:#fff}
+.log .tag-rare{background:var(--gold);color:#5c3800;display:inline-block;padding:0 7px;margin-right:6px;border-radius:5px;font-size:.74rem;letter-spacing:.08em}
+.commands{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.cmd-btn{
+  min-height:64px;border:3px solid var(--red-dd);border-radius:13px;background:#fff;color:var(--red-dd);
+  font-size:1.12rem;box-shadow:0 5px 0 rgba(92,10,20,.55);transition:transform .08s steps(2);padding:8px 4px;
+}
+.cmd-btn small{display:block;font-size:.68rem;color:#b04a5e;margin-top:3px;line-height:1.45}
+.cmd-btn.primary{background:linear-gradient(180deg,#ff5d73,var(--red));color:#fff}
+.cmd-btn.primary small{color:var(--pink-l)}
+.cmd-btn:hover:not(:disabled){transform:translateY(-2px)}
+.cmd-btn:active:not(:disabled){transform:translateY(3px)}
+.choice-list{display:grid;gap:10px;margin-top:14px}
+.choice-btn{
+  min-height:60px;padding:12px 18px;border:3px solid var(--red-dd);border-radius:13px;background:#fff;
+  color:var(--red-dd);font-size:1.08rem;text-align:left;box-shadow:0 5px 0 rgba(92,10,20,.45);
+  font-family:"Zen Maru Gothic",sans-serif;font-weight:700;line-height:1.6;transition:transform .08s steps(2);
+}
+.choice-btn small{display:block;font-weight:500;color:#b04a5e;font-size:.84rem;margin-top:2px}
+.choice-btn:hover:not(:disabled){transform:translateY(-2px);background:#ffeef2}
+.retreat-row{margin-top:16px;text-align:center}
+.retreat-btn{background:none;border:none;color:#b04a5e;font-size:.95rem;text-decoration:underline;text-underline-offset:4px;padding:8px}
+.end-banner{margin:6px 0 0;text-align:center;font-size:clamp(1.6rem,7.5vw,2.3rem);letter-spacing:.08em;color:var(--red);text-shadow:3px 3px 0 var(--pink-l);line-height:1.45}
+.end-banner.win{color:#c77d00;text-shadow:3px 3px 0 #ffe9a8}
+.reward-box{margin:16px auto 0;max-width:360px;border:3px solid var(--gold);border-radius:14px;background:#fff8e1;padding:16px;text-align:center;color:#7a4d00;line-height:1.9}
+.reward-box .reward-amount{font-size:2rem;color:#9a6200;line-height:1.3}
+
+/* Zukan */
+.zukan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:18px}
+.zukan-item{
+  position:relative;border:3px solid var(--pink-l);border-radius:12px;background:#fff5f6;color:#c98a99;
+  padding:8px 3px 7px;text-align:center;font-family:inherit;min-height:104px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s steps(2);
+}
+.zukan-item canvas{width:54px;height:54px}
+.zukan-item .z-no{align-self:flex-start;font-size:.64rem;letter-spacing:.05em}
+.zukan-item .z-rare{position:absolute;top:7px;right:7px;font-size:.66rem;letter-spacing:.06em}
+.zukan-item .z-name{font-size:.7rem;line-height:1.4;color:#8a3a4c}
+.zukan-item{cursor:pointer}
+.zukan-item:hover{transform:translateY(-2px)}
+.zukan-item.unlocked{border-color:var(--pink);background:#fff;box-shadow:0 4px 0 rgba(157,2,8,.25)}
+.zukan-item.unlocked:hover{border-color:var(--red)}
+.zukan-item.unlocked .z-name{color:var(--red-dd)}
+.zukan-item .z-lv{font-size:.64rem;color:#b04a5e}
+.zukan-detail{display:none;margin-top:18px}
+.zukan-detail.show{display:block;animation:pop .35s steps(7) both}
+.complete-msg{display:none;margin:18px auto 0;max-width:30em;padding:14px 18px;border:3px solid var(--gold);border-radius:13px;background:#fff8e1;color:#7a4d00;text-align:center;line-height:1.9}
+.complete-msg.show{display:block}
+.zukan-subhead{margin:26px 0 0;font-size:1.25rem;font-weight:400;color:var(--red-dd)}
+.zukan-item .z-kind{position:absolute;top:7px;right:7px;font-size:.62rem;padding:1px 6px;border-radius:5px;background:#ffe5ec;color:#9d0208;letter-spacing:.04em}
+.zukan-item .z-kind.boss{background:var(--red-d);color:#fff}
+.zukan-item .z-kind.rare{background:var(--gold);color:#5c3800}
+.zukan-item .z-kind.hidden{background:#173d28;color:#d8f3dc}
+.enemy-card{border:3px solid var(--red-dd);border-radius:16px;background:#fff;padding:18px;box-shadow:0 6px 0 rgba(92,10,20,.35);text-align:center}
+.enemy-card.boss{border-color:var(--red-d);box-shadow:0 6px 0 rgba(157,2,8,.45),0 0 26px rgba(224,30,55,.3)}
+.enemy-card.rare{border-color:#c77d00;box-shadow:0 6px 0 rgba(199,125,0,.45),0 0 30px rgba(255,183,3,.55);background:#fffdf0}
+
+/* 冒険パワー・経験値 */
+.power-banner{margin-top:14px;border:3px solid var(--red-dd);border-radius:14px;background:linear-gradient(180deg,#6d1023,#3d0712);color:#fff;padding:12px 16px;text-align:center;box-shadow:0 5px 0 rgba(61,7,18,.45)}
+.power-banner .p-label{font-size:.78rem;letter-spacing:.24em;text-indent:.24em;color:var(--pink-l)}
+.power-banner .p-value{font-size:2.1rem;line-height:1.25;color:#fff}
+.power-banner .p-value small{font-size:.95rem;color:var(--pink)}
+.power-banner .p-rank{color:var(--gold);font-size:.95rem}
+.power-banner .p-guide{margin-top:6px;font-size:.8rem;color:var(--muted);line-height:1.7;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.exp-bar{height:8px;border:2px solid var(--pink);border-radius:999px;background:#ffe5ec;overflow:hidden;margin:6px 6px 0}
+.exp-bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--gold) 0 6px,#ffcf4d 6px 12px)}
+.o-exp{font-size:.72rem;color:#b04a5e;margin-top:3px}
+.slot .slot-power{font-size:.68rem;color:#9a6200}
+.boss-table{margin:12px auto 0;max-width:440px;border:2px solid var(--pink);border-radius:12px;overflow:hidden;font-size:.84rem}
+.boss-table div{display:flex;justify-content:space-between;gap:8px;padding:6px 12px;background:#fff5f6;color:#7a2436}
+.boss-table div:nth-child(even){background:#ffeef2}
+.boss-table b{font-weight:400;color:var(--red-d);white-space:nowrap}
+.boss-table .bt-rec{color:#9a6200;white-space:nowrap}
+.boss-select{margin:18px auto 0;max-width:520px;border:3px solid var(--gold);border-radius:14px;background:#fff8e1;padding:14px 14px 16px;text-align:center;box-shadow:0 5px 0 rgba(154,98,0,.35)}
+.boss-select h3{margin:0;font-size:1.18rem;font-weight:400;color:#7a4d00;letter-spacing:.06em}
+.boss-select p{margin:7px 0 0;color:#8a5a12;line-height:1.75;font-size:.88rem;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.boss-select-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:11px}
+.boss-select-btn{min-height:58px;padding:8px 6px;border:3px solid var(--red-dd);border-radius:11px;background:#fff;color:var(--red-dd);font-size:.96rem;line-height:1.45;box-shadow:0 4px 0 rgba(92,10,20,.45);transition:transform .08s steps(2)}
+.boss-select-btn small{display:block;margin-top:2px;color:#b04a5e;font-size:.72rem}
+.boss-select-btn.hidden-boss{border-color:#2b7a4b;background:#eefaf1;color:#173d28}
+.boss-select-btn.hidden-boss small{color:#2b7a4b}
+.boss-select-btn:hover:not(:disabled){transform:translateY(-2px)}
+.boss-select-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(92,10,20,.45)}
+body.adv-mode .boss-select{margin-top:12px;padding:11px 11px 13px}
+body.adv-mode .boss-select-btn{min-height:52px;font-size:.9rem}
+.enemy-stage.rare-stage{border-color:var(--gold);background:radial-gradient(circle at 50% 30%,rgba(255,183,3,.55),transparent 65%),linear-gradient(180deg,#7a4d00,#4a2c00);box-shadow:0 6px 0 rgba(122,77,0,.55),0 0 30px rgba(255,183,3,.45)}
+.enemy-stage.rare-stage .e-name{color:#ffe9a8}
+.enemy-stage.rare-stage .e-sub{color:#fff3cf}
+.rec-line{margin-top:7px;font-size:.82rem;line-height:1.6}
+.rec-line .rec{color:var(--gold)}
+.verdict-ok{color:#ffe9a8}.verdict-even{color:#ffd6de}.verdict-danger{color:#ff8fa3}.verdict-hard{color:#ff5d73}
+
+footer{margin-top:44px;text-align:center;color:var(--muted);line-height:2;font-size:.95rem}
+footer .thanks{color:var(--pink);letter-spacing:.24em;text-indent:.24em;font-size:.88rem}
+.toast{
+  position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);background:var(--white);color:var(--red-dd);font-size:1rem;letter-spacing:.05em;
+  padding:12px 26px;border-radius:11px;border:3px solid var(--red-dd);box-shadow:0 5px 0 rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .2s steps(4),transform .2s steps(4);z-index:50;white-space:nowrap;max-width:92vw;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* タップで開く詳細ポップアップ（とくぎ・図鑑共用） */
+.detail-pop-backdrop{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(32,4,12,.66);padding:16px 14px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+.detail-pop-backdrop[hidden]{display:none}
+.detail-pop{
+  width:min(420px,100%);max-height:min(82svh,560px);display:flex;flex-direction:column;border:3px solid var(--red-dd);border-radius:18px;
+  background:linear-gradient(180deg,var(--white),var(--paper));color:var(--dark);padding:18px 18px 16px;text-align:center;
+  box-shadow:0 8px 0 rgba(0,0,0,.5);animation:pop-in .25s steps(6) both;
+}
+.detail-pop .stage{margin:10px auto 0;width:min(132px,38vw);aspect-ratio:1;display:grid;place-items:center;
+  border:3px solid var(--pink-l);border-radius:14px;background:repeating-conic-gradient(#fff5f6 0 25%,#ffe5ec 0 50%) 0 0/28px 28px}
+.detail-pop .stage canvas{width:86%;height:86%}
+.detail-pop .mon-name{font-size:1.55rem}
+.detail-pop .skill-box{margin-top:12px}
+.detail-pop .skill-note{margin:10px 0 0;color:#b04a5e;font-size:.86rem;line-height:1.7}
+/* 図鑑ポップアップの中ではカードの枠を重ねない */
+.detail-pop .mon-card,.detail-pop .enemy-card{border:none;box-shadow:none;background:transparent;padding:2px 0 0}
+.detail-pop .mon-card .stage{width:min(140px,42vw)}
+#detailPopBody{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.detail-pop-close{display:block;width:100%;margin-top:16px;flex:0 0 auto}
+@keyframes pop-in{0%{transform:translateY(14px) scale(.98)}100%{transform:none}}
+@media (min-width:560px){.detail-pop-backdrop{align-items:center}}
+
+/* 冒険タブ：敵・味方・ログ・コマンドをスマホ1画面に収める */
+body.adv-mode .event-tag,body.adv-mode h1,body.adv-mode .lead,body.adv-mode .flow,body.adv-mode .reset-note,body.adv-mode .save-box,body.adv-mode footer{display:none}
+body.adv-mode main{padding-top:8px;padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.adv-mode .hud{position:static;padding:6px 12px;gap:8px}
+body.adv-mode .hud .coin{width:34px;height:34px}
+body.adv-mode .hud-money .label{display:none}
+body.adv-mode .hud-money .amount{font-size:1.15rem}
+body.adv-mode .hud-stats{font-size:.74rem;line-height:1.4}
+body.adv-mode .sound-btn{width:36px;height:36px}
+body.adv-mode .tabs{position:static;margin-top:8px;gap:6px}
+body.adv-mode .tab-btn{min-height:42px;font-size:.98rem;white-space:nowrap;letter-spacing:.04em;text-indent:0;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+body.adv-mode .tab-btn .badge{font-size:.66rem;margin-left:.18em}
+body.adv-mode .tab-btn .tab-sub{display:none}
+body.adv-mode .panel{margin-top:10px;padding:12px 12px 14px;border-radius:15px}
+body.adv-mode .panel-head{font-size:.76rem;letter-spacing:.06em}
+body.adv-mode .auto-toggle{min-height:30px;padding:2px 12px;border-width:2px;font-size:.82rem}
+body.adv-mode .panel h2{margin-top:6px;font-size:1.32rem}
+body.adv-mode .panel .desc{margin-top:6px;font-size:.88rem;line-height:1.7}
+body.adv-mode .route{margin-top:8px}
+body.adv-mode .route .node{width:30px;height:30px;font-size:.82rem;border-width:2px}
+body.adv-mode .route .node.boss{width:36px;height:36px;font-size:.95rem}
+body.adv-mode .enemy-stage{
+  margin-top:10px;padding:10px 14px;display:flex;align-items:center;gap:14px;text-align:left;
+}
+body.adv-mode .enemy-stage canvas{width:82px;flex:0 0 auto;margin:0}
+body.adv-mode .enemy-stage canvas.boss-canvas{width:96px}
+body.adv-mode .enemy-stage>div{flex:1 1 auto;min-width:0}
+body.adv-mode .enemy-stage .e-name{margin:0;font-size:1.18rem;line-height:1.35}
+body.adv-mode .enemy-stage .e-sub{font-size:.8rem;line-height:1.55}
+body.adv-mode .enemy-hp{max-width:none;margin:8px 0 0}
+body.adv-mode .enemy-hp .hp-bar{height:12px;margin:0}
+body.adv-mode .adv-party{margin-top:10px;gap:6px}
+body.adv-mode .adv-member{padding:6px 2px 7px;border-width:2px;border-radius:10px}
+body.adv-mode .adv-member canvas{width:34px;height:34px;flex:0 0 auto}
+body.adv-mode .adv-member .m-name{font-size:.68rem;min-height:0;height:1.35em;line-height:1.35;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+body.adv-mode .adv-member .m-lv{display:none}
+body.adv-mode .adv-member .hp-bar{height:8px;margin:4px 3px 0}
+body.adv-mode .adv-member .hp-num{font-size:.68rem;margin-top:2px;line-height:1.35;min-height:2.7em}
+body.adv-mode .run-info{margin-top:8px;gap:6px}
+body.adv-mode .run-chip{padding:3px 11px;font-size:.78rem}
+body.adv-mode .commands{margin-top:10px;gap:7px}
+body.adv-mode .cmd-btn{min-height:54px;font-size:1.05rem;padding:6px 2px}
+body.adv-mode .cmd-btn small{font-size:.64rem;margin-top:2px}
+body.adv-mode .choice-list{margin-top:10px;gap:8px}
+body.adv-mode .choice-btn{min-height:52px;padding:9px 14px;font-size:1rem}
+body.adv-mode .big-btn{min-height:56px;margin-top:12px;font-size:1.22rem;padding:10px 16px}
+body.adv-mode .retreat-row{margin-top:4px}
+body.adv-mode .retreat-btn{padding:6px;font-size:.86rem}
+body.adv-mode .end-banner{font-size:1.5rem}
+body.adv-mode .reward-box{margin-top:10px;padding:10px 14px;line-height:1.7}
+body.adv-mode .reward-box .reward-amount{font-size:1.6rem}
+body.adv-mode .actions{margin-top:12px;gap:8px}
+body.adv-mode .sub-btn{min-height:48px;padding:9px 16px;font-size:.96rem}
+@media (max-width:380px){
+  body.adv-mode .enemy-stage canvas{width:70px}
+  body.adv-mode .enemy-stage canvas.boss-canvas{width:82px}
+  body.adv-mode .enemy-stage{gap:10px;padding:9px 11px}
+  body.adv-mode .adv-member canvas{width:30px;height:30px}
+}
+@media (min-width:560px){
+  .zukan-grid{grid-template-columns:repeat(6,1fr)}
+  .owned-grid{grid-template-columns:repeat(3,1fr)}
+  .amount-grid{grid-template-columns:repeat(6,1fr)}
+}
+/* 広い画面ではHP表示が1行に収まるので、予約する高さも1行分にそろえる */
+@media (min-width:640px){
+  body.adv-mode .adv-member .hp-num{min-height:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:430px){
+  main{padding-left:12px;padding-right:12px}
+  .panel{padding:16px 14px 20px}
+  .hud{gap:8px;padding:9px 11px}
+  .hud-stats{font-size:.74rem}
+  .tabs{top:calc(80px + env(safe-area-inset-top,0px));gap:6px}
+  .tab-btn{font-size:.98rem;min-height:52px}
+  .adv-member canvas{width:42px;height:42px}
+  .slot{min-height:100px}
+  .slot canvas{width:46px;height:46px}
+  .commands{gap:7px}
+  .cmd-btn{font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .shrine-wrap.shaking canvas,.coin-fly.fly,.summon-result.show,.zukan-detail.show,
+  .enemy-stage.shaking canvas,.enemy-stage.flash canvas,.adv-member.hit,
+  .route .node.now,.log::before{animation:none}
+  .big-btn,.sub-btn,.tab-btn,.cmd-btn,.choice-btn,.toast,.hp-bar i{transition:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud" aria-label="所持金とコレクション状況">
+    <div class="coin" id="hudCoin" aria-hidden="true"></div>
+    <div class="hud-money">
+      <div class="label">おさいふ</div>
+      <div class="amount"><span id="moneyAmount">10</span><small> 円</small></div>
+    </div>
+    <div class="hud-stats">
+      <div>図鑑 <b id="hudZukan">0 / 24</b></div>
+      <div id="hudBoss">ボス 未討伐</div>
+    </div>
+    <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="音を消す" title="BGM・効果音のオン・オフ">♪</button>
+  </div>
+
+  <p class="event-tag">★ 2027 NEW YEAR ★</p>
+  <h1><span class="aka">縁起</span>モン</h1>
+  <p class="lead">
+    あけましておめでとうございます。<br />
+    神社に<b>賽銭</b>を投げると、縁起モンが仲間になります。<br />
+    <b>4匹</b>で冒険して、お金を集めて、ランダムに現れる<b>ボス</b>を倒しましょう。
+  </p>
+  <ul class="flow">
+    <li><b>召喚</b> 賽銭を投げる</li><li class="arr">▶</li>
+    <li><b>編成</b> 4匹選ぶ</li><li class="arr">▶</li>
+    <li><b>冒険</b> お金を集める</li><li class="arr">▶</li>
+    <li><b>図鑑</b> 全24種</li>
+  </ul>
+  <p class="reset-note">※ そのまま閉じると進捗は消えます。続きから遊びたいときは、<b>保存コード</b>を作って残してね</p>
+
+  <section class="save-box" aria-labelledby="saveTitle">
+    <h2 class="save-title" id="saveTitle">保存コードで続きから遊ぶ</h2>
+    <p>遊び終わる前に「保存コードを作ってコピー」して、コードをメモなどに残してね。次に開いたとき、下の欄にコードを貼り付けて「続きから読み込む」を押すと、冒険の途中からでも続きが遊べます。</p>
+    <p class="save-warn">※ 保存コードを作らずそのまま閉じると、進捗は消えてしまいます。別の端末やブラウザでも、同じコードで続きから遊べます。</p>
+    <div class="save-actions">
+      <button class="sub-btn primary" id="makeSaveBtn" type="button">保存コードを作ってコピー</button>
+    </div>
+    <label class="save-label" for="saveCode">保存コード</label>
+    <textarea class="save-code" id="saveCode" rows="3" spellcheck="false" placeholder="ここに保存コードが表示されます。続きから遊ぶときは、保存しておいたコードをここに貼り付けてね"></textarea>
+    <div class="save-actions">
+      <button class="sub-btn" id="copySaveBtn" type="button">コードをコピー</button>
+      <button class="sub-btn primary" id="loadSaveBtn" type="button">続きから読み込む</button>
+    </div>
+    <p class="save-status" id="saveStatus" aria-live="polite"></p>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="メニュー">
+    <button class="tab-btn" id="tab-summon" role="tab" aria-selected="true" aria-controls="panel-summon" type="button">召喚<span class="tab-sub">SUMMON</span></button>
+    <button class="tab-btn" id="tab-party" role="tab" aria-selected="false" aria-controls="panel-party" type="button">編成<span class="badge" id="partyBadge">0/4</span><span class="tab-sub">PARTY</span></button>
+    <button class="tab-btn" id="tab-adv" role="tab" aria-selected="false" aria-controls="panel-adv" type="button">冒険<span class="tab-sub">ADVENTURE</span></button>
+    <button class="tab-btn" id="tab-zukan" role="tab" aria-selected="false" aria-controls="panel-zukan" type="button">図鑑<span class="badge" id="zukanBadge">0</span><span class="tab-sub">ZUKAN</span></button>
+  </nav>
+
+  <!-- 召喚 -->
+  <section class="panel" id="panel-summon" role="tabpanel" aria-labelledby="tab-summon">
+    <div class="panel-head"><span>▶ SUMMON</span><span class="right" id="summonWallet">所持金 10円</span></div>
+    <h2>賽銭を投げて、仲間を呼ぶ</h2>
+    <p class="desc">最初のお金は<b>10円</b>。賽銭の額が多いほど、レアで強い縁起モンが出やすくなります。同じ仲間が出たら<b>レベルアップ</b>して強くなります。</p>
+    <div class="shrine-wrap" id="shrineWrap">
+      <canvas class="pixel" id="shrineCanvas" width="240" height="160" role="img" aria-label="紅白の鳥居と賽銭箱のドット絵"></canvas>
+      <div class="coin-fly" id="coinFly" aria-hidden="true"></div>
+    </div>
+    <p class="amount-label">▼ 賽銭の額をえらぶ ▼</p>
+    <div class="amount-grid" id="amountGrid" role="group" aria-label="賽銭の額"></div>
+    <p class="rates" id="ratesLine"></p>
+    <p class="first-note" id="firstNote">★ 初回召喚は R以上 確定！ ★</p>
+    <button class="big-btn" id="summonBtn" type="button">10円を投げて召喚！</button>
+    <div class="rescue" id="rescueBox">
+      <p>お金が足りません…。神社の掃除を手伝うと、巫女さんがお礼をくれます。</p>
+      <button class="sub-btn" id="rescueBtn" type="button">掃除を手伝って 10円もらう</button>
+    </div>
+    <div class="summon-result" id="summonResult" aria-live="polite"></div>
+  </section>
+
+  <!-- 編成 -->
+  <section class="panel" id="panel-party" role="tabpanel" aria-labelledby="tab-party" hidden>
+    <div class="panel-head"><span>▶ PARTY</span><span class="right" id="partyCount">0 / 4匹</span></div>
+    <h2>冒険する4匹をえらぶ</h2>
+    <p class="desc">仲間をタップして、最大<b>4匹</b>まで編成できます。少ない人数でも冒険には出られます。冒険に出た仲間は<b>経験値</b>でレベルアップします（最大Lv.10）。</p>
+    <div class="party-slots" id="partySlots"></div>
+    <div class="power-banner" id="powerBanner" aria-live="polite"></div>
+    <div class="formation-tools">
+      <button class="sub-btn" id="autoPartyBtn" type="button">強い順に自動編成</button>
+      <button class="sub-btn" id="rarePartyBtn" type="button">レア度順に自動編成</button>
+      <button class="sub-btn" id="clearPartyBtn" type="button">編成を空にする</button>
+      <button class="sub-btn primary" id="goAdvBtn" type="button">冒険へ ▶</button>
+    </div>
+    <div id="ownedArea"></div>
+  </section>
+
+  <!-- 冒険 -->
+  <section class="panel" id="panel-adv" role="tabpanel" aria-labelledby="tab-adv" hidden>
+    <div class="panel-head"><span>▶ ADVENTURE</span><button class="auto-toggle" id="autoToggleBtn" type="button" aria-pressed="false" aria-label="自動で戦いやイベントを進める（現在オフ）" title="オンにすると、戦い・イベント・次のステージへ自動で進みます">自動 <span class="auto-state">OFF</span></button><span class="right" id="advRight">全7ステージ</span></div>
+    <div id="advArea"></div>
+  </section>
+
+  <!-- 図鑑 -->
+  <section class="panel" id="panel-zukan" role="tabpanel" aria-labelledby="tab-zukan" hidden>
+    <div class="panel-head"><span>▶ ZUKAN</span><span class="right" id="zukanCount">0 / 24</span></div>
+    <h2>縁起モン図鑑</h2>
+    <p class="desc">全部で24種の縁起物モン。<br />タップすると詳しく見られます。</p>
+    <div class="zukan-grid" id="zukanGrid"></div>
+    <p class="complete-msg" id="completeMsg">★ 図鑑コンプリート！ ★<br />全24種の縁起モンが勢ぞろいです。おめでとうございます！</p>
+    <h3 class="zukan-subhead">敵図鑑 <span id="enemyZukanCount" style="font-size:.85rem;color:#b04a5e"></span></h3>
+    <p class="desc">冒険で出会った敵がここに記録されます。</p>
+    <div class="zukan-grid" id="enemyZukanGrid"></div>
+  </section>
+
+  <footer>
+    <div class="thanks">THANK YOU FOR PLAYING</div>
+    今年もよろしくお願いします。<br />
+    賽銭は、気持ちが大事です。<br />
+    ※ そのまま閉じると進捗は消えます。続きから遊ぶときは保存コードを使ってね。
+  </footer>
+</main>
+<div class="detail-pop-backdrop" id="detailPop" hidden>
+  <div class="detail-pop" role="dialog" aria-modal="true" aria-label="詳細ポップアップ">
+    <div id="detailPopBody"></div>
+    <button class="sub-btn primary detail-pop-close" id="detailPopClose" type="button">閉じる</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ================= ドット絵 24x24（紅白パレット） =================
+   K=濃い紅(輪郭) D=暗い赤 R=赤 P=ピンク p=薄ピンク W=白 G=金(ワンポイント) */
+var PALETTE = { K:"#4a0a14", D:"#9d0208", R:"#e01e37", P:"#ff8fa3", p:"#ffd6de", W:"#fffafa", G:"#ffb703" };
+var MAPS = {
+kamaboko:[
+"........................","........................","........................",
+"........................","........................","........KKKRRKKKWW......",
+"......KKWRRRRRWWWW......",".....KWWRRWWWWWWWWK.....","....KWWWRWWRRWWRWWWK....",
+"....KWWRRWRWRRWRRWWK....","...KWWWRRWRRRRWRRWWWK...","...KWWWWRWWRRWWRWWWWK...",
+"...KWWWWRRWWWWRRWWWWK...","...KWWWWWRRRRRRWWWWWK...","...KWWWWWKWRRWWWKWWWK...",
+"...KWWppppppppppppWWK...","...KppppKKpppppKKpppK...","...KppppppppppppppppK...",
+"....KPPpppppppppppPP....","...KKKKKKKKKKKKKKKKKK...","...KppppppppKKppppppK...",
+"...KKKKKKKKKKKKKKKKKK...",".....KKKK......KKKK.....","....KKKKKK....KKKKKK...."],
+mochi:[
+"............KPPPPP......","...........KK.PPP.......",".........KKRRKK.........",
+".........KPRRRK.........",".........KPRRRK.........",".........KRRRRK.........",
+".........KKRRKK.........","........KKKKKKKK........",".......KWWWWWWWWK.......",
+"......KWWWWWWWWWWK......","......KWWWWWWWWWWK......","......KWWWWWWWWWWK......",
+"......KKKKKKKKKKKK......",".....KKWWWWWWWWWWKK.....","..KKKWWWWKWWWWWWKWWKKK..",
+".KWWKWWWKKWWpppKKppKWWK.",".KWWKWWWKKpppppKKppKWWK.",".KWWKWPPWWppppppppPKWWK.",
+"..KKWWPWWppKppKpppPpKK..","....KWWWWWppKKpppppK....",".....KKWWWpppppppKK.....",
+".......KKKKKKKKKK.......",".....KKRKK....KKRKK.....",".....KKKKK....KKKKK....."],
+mikan:[
+"........................","........................","........pp..KPPPPPP.....",
+".......pppp.KPPPPPP.....","........pp..KK..........","............KK..........",
+".......PKKKKKKKK........","......WPPRRRRRRRKK......",".....KPWPRRRRRRRRRK.....",
+"....KPPPPPRRRRRRRRRK....","...KRRPPPRRRRRRRRPRRK...","...KRRPPPRRRRRRDDDRRK...",
+"...KRRRPWKRRRDDWKDDDK...","...KRRRRRRRRDDDDDDDDK...","...KRRppKKRDDDDKKDppK...",
+"...KRPRRRRRDDDDDDDDPK...","...KRRpRRRRKKKKDDDpDK...","...KRRRRPRRDDDDDDDDDK...",
+"....KRRRRRRDDDDDDDDK....",".....KRRRRRDDDDDDDK.....","......KKRRRRDDDDKK......",
+".......KKKKKKKKKK.......",".....KKDKK....KKDKK.....",".....KKKKK....KKKKK....."],
+koma:[
+"...........KK...........","..........KRRK..........","..........KRRK..........",
+"...........KK...........","...........KK...........","........KKKKKKKK........",
+".....KKKWKWWWWWKKKK.....","....KWWWKKWWWWKKWWWK....","..PKWWWWKKWWWWKKWWWWKP..",
+"..pKRRRRRRRRKKRRRRRRKp..","..KRRRRRRRRKDDKRRRRRRK..",".P.KRRRRRRRKPPKRRRRRK.P.",
+".p.KWWWWWWWWKKWWWWWWK.p.","....KPPPPPPPPPPPPPPK....","..P..KKKKKKKKKKKKKK..P..",
+"..p...KRRRRRDDDDK....p..",".......KRRRRDDDK........","........KRRRDDK.........",
+".........KRRDDK.........","..........KRDK..........","...........KK...........",
+"........................","...........KK...........","........................"],
+omikuji:[
+"........................","........................","......KKKKKKKKKKKK......",
+"......KRRRRRRRRRRK......","......KRRWRWWRWRRK......","......KRRWRWWRWRRK......",
+"......KRRWRRRRWRRK......","......KWWWWWWWWppK......","......KWKKKKKKKKpK......",
+"......KWWWWWWWWppK......","......KWWWWWWWWppK......","......KWWKWWWWWKpK......",
+"....KKKWKKWWWWKKpKKK....","...KWWKWKKWWWWKKpKWWK...","...KWWKPPWWWWWWpPKWWK...",
+"...KWWKPWWWKWWKpPKWWK...","....KKKWWWWWKKWppKKK....","......KWWWWWWWWppK......",
+"......KWKKKKKKKKpK......","......KWWWWWWWWppK......","......KKKKKKKKKKKK......",
+"........K......K........","......KKRKK..KKRKK......","......KKKKK..KKKKK......"],
+ema:[
+"...........KK...........","..........KGGK..........",".........RKGGKR.........",
+"........R..KK..R........",".......RR..K....R.......","......R..KRRRR...R......",
+"........KRRRRRRR........","......KKRRRRWRRRRR......",".....KRRRRWWWWRRRRR.....",
+"....KRRRRWWWWWWpRRRR....","....KRRRWKWWWWWWKpRR....","....KWWWKKWWWWWKKpK.....",
+"....KWWWKKWWWWWKKpK.....","....KWPPWWWWWWWpppPP....","....KWPWWWWKWWKpppP.....",
+"....KWWWWWWWKKWpppK.....","....KWWWWWWWWWWpppK.....","....KWWKKWKKWKKpKKK.....",
+"....KWWWWWWWWWWpppK.....","....KKKKKKKKKKKKKKK.....","........................",
+".......K........K.......",".....KKRKK....KKRKK.....",".....KKKKK....KKKKK....."],
+fukubukuro:[
+"........................","........................",".......KKK....KKK.......",
+"......KPPPK..KPPPK......",".....KPPPPKKKKPPPPK.....","......KPPPKDDKPPPK......",
+".......KKKKKKKKKK.......","........KKKKKKKK........","........KKKKKKKK........",
+"........KKKKKKKK........","......PPWKRRRRRRWK......",".....KPPKKRRRRRRKKK.....",
+"....KRPPKKRRRRRRKKRK....","....ppPPPRRKKRDDDDpp....","...KpRPPPKKWRKKDDDpDK...",
+"...KRRPPKWRRRRRKDDDDK...","...KRRRRKWWWRWWKDDDDK...","...KRRRRKWWWRWWKDDDDK...",
+"....KRRRKWRRRRRKDDDK....","....KRRRKWWWRWWKDDDK....",".....KRRRKRRRRRDDDK.....",
+"......KKRRRKKDDDKK......",".....KKKKKKKKKKKKKK.....","....KKKKKK....KKKKKK...."],
+hagoita:[
+".................p..WW..","................pppWWWW.","................pppWKWpp",
+".....KKPKKKKKKKK.KpWKWpp","....KWPPPWWWWWppKKK.KWKp","....KPWPWPWWWWppKpK.KKKp",
+"....PPPGPPPWWWppK.KKK.pp","....KPPWPPWWWWppK.KRK...","....KPPPPPWWWWppK.KRK...",
+"....KWPWPWWWWWppK.KKK...","....KWWWWKWWWWWKK.......","....KWWWWWWWWWppK.......",
+"....KWPPKKWWWWKPP.......","....KWWWWWWWWWppK.......","....KWPWWKKKKWpPK.......",
+"....KRRRRRRRRRRRK.......","....KRRRRRRRRRRRK.......",".....KKKKKKKKKKK........",
+".........KKKK...........",".........KPPK...........",".........KRRK...........",
+".........KPPK...........",".........KKKK...........","........................"],
+ebi:[
+".....................PP.",
+"...................PP...",
+"..............KKKKP.....",
+".............KRRRRK.....",
+".........KKKKRRRWWRK....",
+"......KKKWWRRRRRWKRKPP..",
+".....KRRRWWRRRRRRRRK..P.",
+"....KWRRRRWRRRRRRRRp..P.",
+"...KRWWRRRWRRPPPPPK.....",
+"...KRRWWKKKKKKKKKK......",
+"..KRRRRK................",
+"..KWRRRK................",
+"..KWWWK.................",
+"..KRRRK............KK...",
+"..KRRRK...........KPPK..",
+"..KRRWWK......K...KPPPKP",
+"..KWWWRK......KKKKPRRR..",
+"...KRRRRKKKKKKWWRRPRRRKP",
+"...KRRRWWRRWRRRWWRKPPK..",
+"....KRRWRRRWRRRRWK.KK...",
+".....KWWRRRWWRRRK.......",
+"......KKKRRWWKKK........",
+".........KKKK...........",
+"........................"],
+tai:[
+"........................","........................","............K...........",
+"...........KPK..........","..........KPPPK.........",".........KKKKKKK........",
+"K.......KKKRRRRRKKK.....","KK....KKRRRRRRRRRRDKK...",".KK..KRRRRRRPPRRRRDRRK..",
+".KPK.KRRRPPRPRRPPRDRWK..",".KPPKRRRRPRRRRRPRDRRKKK.",".KPPKRRRRRRRRWWWRDRRRRK.",
+".KPPKRRRDWWWWWWWWDWPPRK.",".KPKKRDDWWWWWWWWWWDWWKK.","KPK..KDWWWpKKKppppDWWW..",
+"KK...KDWppKPPPKpppDppW..","K.....KKppKPPPKpppppp...","........KppKKKpppppp....",
+"...........KKppp........",".........K.......K......",".......KKDKK...KKDKK....",
+".......KKDKK...KKDKK....",".........K.......K......","........................"],
+daruma:[
+"........................","........................","........................",
+".........KKKKKK.........","......PPKRRRRRRKK.......",".....PPPPRKKKKRRRK......",
+".....PPPKKWWWWKKKRK.....","....KPKKWWWWWWWWKKRK....","....KPKWKKWWWWWWWKRK....",
+"...KRPKKWWKWWWWKWKRRK...","...KRRKKWWKWWWKKWKDDK...","...KRRKWKKWPPWWWWKDDK...",
+"...KRRPPKKKWWKKWPPDDK...","...KRRRKKWWWWWWKKDDDK...","...KRRRRKKWKKWKKDDDDK...",
+"...KRRRRRRKKKKDDDDDDK...","...KRRRRRRDDDDDDDDDDK...","....KRRRRRGGGGDDDDDK....",
+"....KRRRRGGRRGGDDDDK....",".....KRRRGGRGGGDDDK.....","......KRRGGGRGGDDK......",
+".......KKRGGGGDKK.......",".....KKKKKKKKKKKKKK.....","....KKKKKK....KKKKKK...."],
+kadomatsu:[
+"........................","........................","........................",
+".........KPpPK..........",".........KWWWK..........","...PKPpPKKWWWKKPpPKPK...",
+"..KPKWWWKKPPPKKWWWKPpK..","..PPKWWWKKWWWKKWWWKPPK..","..PPKPPPKKWWWKKPPPKPPK..",
+".PPPKWWWKKPPPKKWWWKPPP..","..PPKWWWKKWWWKKWWWKPPK..","PPPPKPPPKKWWWKKPPPKPPPP.",
+"..KpPWWWKKPPPKKWWWKPpK..","...PRPKKKKKKKKKKKKPRP...","....KKKKKKKKKKKKKKKP....",
+"....GGGGGGKGGKGGGGGG....",".....KRRRRRKKRDDDK......",".....KRRWKRRRRWKDK......",
+".....KRRKKRRRRKKDK......",".....KppRRRRRRDDDpp.....","......pRRRRRRRDDKp......",
+"......KKKKKKKKKKK.......",".....KKKKK....KKKKK.....",".....KKKKK....KKKKK....."],
+tako:[
+"........................","...........R............","..........RRR...........",
+".........RRRRR..........","........RRRRRRR.........",".......KRRRRRRRK........",
+"......KWWRRRRRWWK.......",".....KWWWWRRRWWWWK......","....KWWWWWWRRWWWWWK.....",
+"...KRRRRRRRRRRRRRRRR....","....KWWWWKWRRWWKppK.....",".....KWWKKWRRpKKpK......",
+"......KWKKWRRpKKK.......","......PPWWWRKKpK.PP.....","......P.KWWKDDK..P......",
+".........KWKPPK.........","..........KRKK..........","...........RR...........",
+"...........KK...........","..........RPR...........","..........K.............",
+"...........K............","...........RPR..........",".............K.........."],
+shishi:[
+"...........KK...........","......KKK.KKRK.KKK......","....KKKRRKKKKRKRRKKK....",
+"...KPPPKRKKKKKKRKPPPK...","...KPPPKKRRRRRRKKPPPK...","..KKPPPKRRRKKRRRKPPPKK..",
+"..KRKKKRKKKWWKKKRKKKRK..","..KRKRKKWWWWWWWWKKRKRK..",".KKKKRKWKKWWWWKKKKRKKKK.",
+".KRKRRKWWKWWWWWKWKDDKRK.",".KRKRRKWKKWWWWKKWKDDKRK.",".KRKRRKWWWPPPPWWWKDDKRK.",
+".KKKKPPWWWPPPPWWWPPKKKK.","..KRKRKKKKKKKKKKKKDKDK..","..KRRKRKWDDWDDWDKDKDDK..",
+"..KRRRKKWKKWKKWKKKDDDK..","...KKKKKKRRKKDDKK.KKK...","......PRRKKKKKKPK.......",
+".....KPRRPRRPRRPDK......",".....KPRRPRRPRRPRK......",".....PPRPRRPPRPRRK......",
+"....KPRRPRRPRRPRRRK.....","....KPKKPKKPKKPKKKK.....","........................"],
+renkon:[
+"........................","........................","........................",
+"........................","........KKKKKKKK........","......KKWWKpPKWWKK......",
+".....KKWWWWKKWWWWKK.....","....KKpKWWWWWWWWKpKK....","...KWKPKWWWWWWWWKPKWK...",
+"...KWWKWWWWWWWWWWKWWK...","...KWWWWWWKWWWWKWWWWK...","...KKKWWWKKWppKKppKKK...",
+"..KKpPKWWKKpppKKpKpPKK..",".KWWKPKPPWppppppPPPKWWK.",".KWWKKWPWWppppppPpKKWWK.",
+".KWWKWWWWWppKKpppppKWWK.","..KKWWWWWpppppppppppKK..","....KWKKKWpppppKKKpK....",
+".....KKpKWpKKppKpKK.....","......KKKWKpPKpKKK......","........KKKPPKKK........",
+".......K...KK...K.......",".....KKRKK....KKRKK.....",".....KKKKK....KKKKK....."],
+kagami:[
+"............KPPPP.......","..........KKKK..........",".........KPRRRK.........",
+".........KRRRRK.........",".........KPRRRK.........",".........KRRRRK.........",
+"........KKKKKKKK........","......KKWWWWWWWWKK......","......KWWWWWWWWWWK......",
+".....KWWWWWWWWWWWWK.....",".....KWWKKKKKKKKWWK.....",".....KKKWKWWWWWWKKK.....",
+"....KWWWKKWWWWWKKWWK....","...KWWWWKKWWpppKKppWK...","...KWPPWWWppppppppPPK...",
+"...KWPWWWWppppppppPpK...","...KWWWWWppKKKppppppK...","....RRRRRRKGGKRRRRRR....",
+"....PPPPPPKGGKPPPPPP....","...KKKKKKKKKKKKKKKKKK...","...KKKKKKKKKKKKKKKKKK...",
+".....KKK..KKK..KKK......",".....KKK..KKK..KKK......","........................"],
+jubako:[
+"........................","...........KK...........","..........KGGK..........",
+"....KKKKKKKGGKKKKKKK....","....KDDDDDDKKDDDDDDK....","....KKKKKKKKKKKKKKKK....",
+"...KKKKKKKKKKKKKKKKKK...","...KRRWRRRRRRRRRRRWRK...","...KWRWRRRRRRRRRWRWRK...",
+"...KRRWRRRRRRRRRRRWRK...","...GGGGGGGGGGGGGGGGGG...","...KKKKKKKKKKKKKKKKKK...",
+"...KWWRWWWKWWWWKWWRWK...","...KRWRWWKKWWWKKRWRWK...","...KWWRWWKKWWWKKWWRWK...",
+"...KKKKPPKKKKKKKPPKKK...","...KKKKPKKKKKKKKPKKKK...","...KRRWRRRRRKKRRRRWRK...",
+"...KWRWRRRRRRRRRWRWRK...","...KRRWRRRRRRRRRRRWRK...","...GGGGGGGGGGGGGGGGGG...",
+"......KK........KK......",".....KDDK......KDDK.....",".....KKKK......KKKK....."],
+maneki:[
+"........................","........................","...................KKK..",
+".....K.........K..KKPKK.",".....KK..KKKK.KP..KKPKK.","....KWPKKWWWWKKPK.KWWWK.",
+"....KKKWWWWWWWWKK.KWWWK.","....KWWWWWWWWWWWWKKWWWK.","....KWWWKWWWWWWKWKKWWWK.",
+"...KWWWKKWWWWWKKWWKWWWK.","...KWWWKKWWWppKKpWKKKK..",".KKKKPPWWWWpppppPKKK....",
+"..KKKPWWWKpKpKppPK......",".KK.KWWWWWKpKppppK......",".....KKWKKKKKKpKK.......",
+"...KKRRRRRKKRRRRRR......","..KWWKKKKKGGKRRRRR......","..KWWKGGKKKKKppppK......",
+"..KWWKDDGKKKpppppK......","...KKGDGGKpppppppK......","....KGGDGKpppppppK......",
+"....KGDDGKppppppK.......",".....KKKKKWpppKKKK......",".....KKKKKKKKKKKKKK....."],
+shimekazari:[
+"........................","...........KK.KKK.......",".........KKRRKPPPK......",
+".........KRRRRKKK.......",".........KKKKKK.........","......KKKPPWpPPKKK......",
+".....KPPWpPPPPWpPPK.....","....KKKKPKKKKKKPKKKK....","....KWKPK......KPKPK....",
+"...KPPPK........KPWpK...","...KPPK..WK...WK.KPPK...","...KWpK..KK...KK.KPPK...",
+"..KPPKK..KK...KK.KKWpK..","...KWKK.PP......PPRRK...","...KPPK.P.......PKRRK...",
+"...KPPPK....KK..KRWpK...","....KWpPK......KRRRK....","....KPKPPKKKKKKRKWpK....",
+".....KKKKKPKKKKKKRK.....","......KKKKKDDKKKKK......","......K..KRRKRR.K.......",
+"..........RR.RR.........",".........RRR.RRR........",".........RRR..RR........"],
+suzu:[
+"........................","..........KKKK..........","..........K..K..........",
+".........KKKKKK.........","........KKKWWKKK........","......KKWWKKKKWWKK......",
+".....KRRRRRRRRRRRRK.....","....KGRRGRRGRRGRRGRK....","....KRRRRRRRRRRRRRRK....",
+"....KWWWWWWWWWWWWWWK....","...KWWWWWKWWWppWKpWWK...","...KWWWWKKWWpppKKppWK...",
+"...KWWWWKKWppppKKpppK...","....KWPPWWppppppppPP....","....KWPWWWpKppKpppPK....",
+"....KWWWWWppKKpppppK....","....RKWWWWppppppppKR....",".....RKKWWppppppKKR.....",
+".....R.KKKKKKKKKK.R.....","....KKK...KGGK...KKK....","....KPK....KK....KPK....",
+"....KPK..........KPK....","....KKK..........KKK....","........................"],
+dragon:[
+"....GG.............GG...","....GGG...........GGG...",".....GGGKKK..KKK.GGG....",
+".....KKKWWWKKWWWKKKG....","....KWWKWWWKKWWKWWWK....","....KWWWKWKRRKWKWWWK....",
+"....KWWWKKRRRRKKWWWK....",".....KKKRRRRRRRRKKK.....","K...KWWWWRRRRRRRWWWW..K.",
+"KKK.KWWWWWWRRRWWWWWWKKK.","KPPKKRRWKWWRRRWWKWDKPPK.",".KPKRRRKKRRRRDDKKDDDKK..",
+".KPKRRRRKKKKKKKKDDDDKK..",".KKKKPPKWWWWWWWWKPPKKK..",".WWWWRRKWKKWWKKWKDDKWWW.",
+"....WWWWWWWWWWWWWWWW....",".....KKWWWWWWWWWWKK.....",".....KRKKKWWWKWWKDK.....",
+"......KKKKKKKKKKKK......",".......KKKKKKKKK........","......KRRRWWWWRRK.......",
+"......KRRPPPPPPRK.......",".....KKKKWWWWWWKKK......","..........WWWW.........."],
+kadoking:[
+"...........K............","......K....K....K.......","......KK..KGK..KK.......",
+"......KGK.KGK.KGK.......","......KRGKGRRKGGR.......","...PKKKKKKKKKKKKKKKPK...",
+"..KPppDDDDDDDDDDDDpPpK..","..PPpppK.KWWWK..KppPPK..","..PPKPpPKKWWWKKPpPKPPK..",
+".PPPKWWWKKPPPKKWWWKPPP..","..PPKWWWKKWWWKKWWWKPPK..","PPPPKPPPKKWWWKKPPPKPPPP.",
+"..KpPWWWKKPPPKKWWWKPpK..","...PRPKKKKKKKKKKKKPRP...","....KKKKKKKKKKKKKKKP....",
+"....GGGGGGKGGKGGGGGG....",".....KRRRRRKKRDDDK......",".....KRRWKRRRRWKDK......",
+".....KRRKKRRRRKKDK......",".....KppRRRRRRDDDpp.....","......pRRRRRRRDDKp......",
+"......KKKKKKKKKKK.......",".....KKKKK....KKKKK.....",".....KKKKK....KKKKK....."],
+osechicastle:[
+"............KK..........","............KRKKK.......","............KK..........",
+"............K...........","..........RKK...........",".........RKRKKK.........",
+"........KKRRRRKK........",".......KKKKKKKKKK.......","........KWKKWWWK........",
+"........KWKKWWWK........","........KKKRKKKK........",".........RKKKKK.........",
+".......RKKRRRRKKK.......",".....RKKRRRRRRRRKKK.....","....KKKKKKWKKKWKKKKK....",
+".....KGGWWKKWWKKGWK.....",".....KGGWWKKWWKKGWK.....",".....KKKPPKKKKKPPKK.....",
+"...KKKKKKKKKKKKKKKKKK...","...KRRWRRRRKRRRRRWRRK...","...KRWWWRRKDKRRRWWWRK...",
+"...KRRWRRRKGGRRRRWRRK...","...KKKKKKKKKKKKKKKKKK...","........................"],
+phoenix:[
+"...........KK...........",".......KK.KGGK.KK.......","......KGGKKGGKKGGK......",
+"......KGGK.KKGKGGK......",".......KKGGKKGGKK....K..",".K.......PPRRKKG....KK..",
+".KK.....PPPPRRRK...KPK..","..KK...KPPPPRRRRK.KPK...","..KRR..KRWKRRWKRKKPPR...",
+"..KPRK.KRKKRRKKRKPPRK...","..KPRRRPPRKKKRRPPPRPK...",".KPPPPRKKRKKRRRKKRPPPK..",
+"KPPPPPRKRKKKRKKRKPPPPPK.",".KKKPPPKRWWKKWWRKPPKKK..","....KKKKRWWWWWWRKKK.....",
+".......KRWppppWRK.......",".......KRppppppRK.......",".......KRppppppRK.......",
+"........KppppppK........",".........KppppKP........",".......PPPRRGRPPPP......",
+".......PPRRRGRRPPP......",".....PPPPRR.GGRRPPPP....",".....PPPRRR.GGRR.PPP...."],
+yukiusagi:[
+".......KK......KK.......","......KWWK....KWWK......","......KWWK....KWWK......",
+"......KPPK....KPPK......",".....KWPPWK..KWPPWK.....",".....KWPPWK..KWPPWK.....",
+".....KWPPWK..KWPPWK.....","......KPKKKKKKKKPK......","......KKWWWWWWWWKK......",
+"......KWWWWWWWWWWK......",".....KWWWWWWWWWWWWK.....",".....KWWWRWWWWWRWWK.....",
+".....KWWRRWWWWRRWWK.....",".....KPPWWWPPWWWPPK.....",".....KWWWWKWWKWWWWK.....",
+"......KWKKKKKKKKWK......",".....RRRRRRRRRRRRRRR....","....KRRRRRRRRRRRRRRKKK..",
+"....KWWWWWWpppppRRKWWWK.","...KWWWWWWppppppRRKWWWK.","....KWWWWWppppppRRKWWWK.",
+"....KWWWWWppppppPPRKKK..",".....KKKWWWpppppKRR.....","........KKKKKKKK........"],
+snowman:[
+"........................",".........KKKKK..........",".........KRRRK..........",
+"........KRRRRRK.........","........KKKKKKK.........",".......DDDDDDDDDDD......",
+".......DDDDDDDDDDD......","......KWWWWWWWWWWK......","......KWWKWWWWWKWK......",
+"......KWKKWWWpKKWK......","..K...KWWWWKKppppK...K..",".KK...PPWWWKKppppK...KK.",
+"KKKK..KWWKpppppppK..KKKK","...K...KWWKKppppK...K...","....K.RRRRRRRRRRRRRKK...",
+".....KRRRRRRRRRRRRR.....","....KWWWWWWWWWWRRWWK....","....KWWWWWWKKppRRRpK....",
+"...KWWWWWWWpppppRRppK...","....KWWWWWppppppRRpK....","....KWWWWWpKKpppRRpK....",
+".....KWWWWppppppppK.....","......KKWWWpppppKK......","........KKKKKKKK........"],
+ghost:[
+"........................","........................","...........K............",
+"........KKKWKKK.........","......KKWWWWWWWKK.......","......KWWWWWWWWWK.......",
+".....KWWWWWWWWWWWK......","....KWWWWWWWWWWWWWK.....","....KWWWWWWWWWWWWWK.....",
+"....KWWWWWWWWWpWWWK.....","....KWWKKKKppKKKKpK.....","..KKKWWWWWppppppppKKK...",
+"..KWKWPPWWppppppPPKWK...",".KWWWKWWWWpppppppKWWWK..","..KWKWWWWppKKpppppKWKK..",
+"..KKKWWWWWppppppppKKKK..",".....KWWWKKKpppKKKRRK...","......KKK...KKK..KKKK...",
+"...KKKKKKKKKKKKKKKKKK...","...KKKKKKKKKKKKKKKKKK...","....KKPKKKPKKKPKKKP.....",
+"...KRRPRRRPRRRPRRRPK....","..KKKPPKKPPKKPPKKPPKK...",".....P...P...P...P......"],
+oni:[
+"...K...............K....","...KK.............K.....","....KK..KKKKKKKK.KK.....",
+"....KGKKKKKKKKKKKKK.....","....KKKKKKKKKKKKKKK.....","....KKKKKKRRRRKKKKKK....",
+"....KKKKRRRRRRRRKKKK....","...KKKRRRRRRRRRRRRKKK...","....KRRRRRRRRRRRRRRK....",
+"....KRRRRRRRRRRRRRRKK...","....KKKKRRRRRRRRRKKK....","...KRKKKKKRRRRDDKKKKK...",
+"...KRRKKKKKRRDKKKKDDK...","...KRRRWWKKRDDKWWDDDK...","....KRRKKRRDDDDKKDDK....",
+"....KPPRRRRDDDDDDPPK....","....KRRRRRRDDDDDDDDK....",".....KRKKKKKKKKKKDK.....",
+"......KKDDDDDDDDKK......",".......KKKKKKKKKK.......","..........KKKK..........",
+".......KKKKKKKKKK.......",".......KKKPPKPPKK.......",".......KKKKKKKKKK......."],
+homework:[
+"........................","........................","........................",
+".....KKKKKKKKKKKKKK...K.",".....KRRRRRRRRRRRRK..KKG",".....KRRRRRRRRRRRRK..KGG",
+"...P.KWWWWWWWWWWppK..GGG","...P.KWWWWWWWWWWppK.GGG.",".....KWKKKKWWKKKKpK.GG..",
+".....KWWWWKWWWWWKpK.PG..",".....KPPWWWWWWWWPPKGPG..",".....KPWWWWWWWWWPpKGG...",
+".....KWKKWKKKKKWppKG....",".....KWWWWWWWWWWppKG....","....KKKKKKKKKKKKKKKK....",
+"....KRRRRRRRRRRRRRRK....","....KWWWWWWWWWWWWWWK....","....KKKKKKKKKKKKKKKK....",
+"...KKKKKKKKKKKKKKKKK....","...KDDDDDDDDDDDDDDDK....","...KWWWWWWWWWWWWWWWW....",
+"...KKKKKKKKKKKKKKKKK....",".....KKKK......KKKK.....","....KKKKKK....KKKKKK...."],
+dust:[
+"........................","........................","........................",
+"........................","..........KKKKK.........",".........KppWppK.....Pp.",
+"..Pp....KpppppppK.......",".....KKKpppppppppKKK....","....KppppppppppppWppK...",
+"...KppWppppppppppppppK..","...KpppppppppppppppppK..","...KpppppppppppppppppK..",
+"...KppppKKppppKKpppppK..","..KppppKppKppKPPKPppppK.",".PpppppppppPPPPPPPPPppK.",
+"..KpppPPppPPKKPPPPPPPpPp","..KpppPpppPKDDKPPPPPPpK.","..KpppppppPKPPKPPPWPPpK.",
+"...KKpppWpPPKKPPPPPPKK..",".....KKpppPPPPPPPPKK....",".......KpppPPPPPPK......",
+"....Pp..KppppPPPK...Pp..",".........KpppppK........","..........KKKKK........."],
+kanpa:[
+"........................","........................","...P................P...",
+"..PPP..............PPP..","...P.......KKKKK....P...",".KKKKKK..KKWWWWWKKKKKKK.",
+"........KWWWWWWWWWK.....","......KKWWWWWWWWWWK.....","....KKWWWWWWWWWWWWWK....",
+".KKKWWWWWWWWWWWWWWWWKKK.","...KWWWWWWWWWWWWWWWWWK..","...KWWWWWKWWWWWKWWWWWK..",
+"...KWWWWKKWWppKKpWWWWWK.","....KWWWWWpKKppppppWWK..","....KPPWWpKDDKpppPPpWK..",
+".....KWWWpKDDKpppPPPK...",".....KWWpppKKpppPPKPP...",".....KWWWpppppppPK..P...",
+".KKKKKKWWpppppppPPKPPKK.",".......KWWpppppK.PPP....","........KKKKKKK.........",
+".KKKKPK..........KKPKKK.","....PPP...........PPP...",".....P.............P...."],
+karasu:[
+"........................","........................","........................",
+"........................","...............DDDKKK...","..............DDDDDKKK..",
+"..............DDDWWWKK..","...........KKKKDDWKKKKK.",".......KKKKKKKKKKWKWKKK.",
+"......KKKKKKKKKKKKKKKK..",".....KKKKKKKKKKKPPKKKK..","....KKKKKKDKKKKKKKKKK.K.",
+"....KKKDDDDDDDKKKKKK.KGK","....KKDDDDDDDDDKKKKK.KDK","....KKDDDDDDDDDKKKKK.KDK",
+"....KKDDDDDDDDDKKKKK.KGK","....KKPPPPPDDDKKKKKK..K.","...KKKKKKKPPPPKKKKK.....",
+"..KKKKKPPPPKKKKKKK......",".KKKKKKKKKPPPKKKK.......",".KKK..KKK..GK..G........",
+"..K..KKK...G...G........","....KKK..GGGGGGGGG......","........................"],
+fukuwarai:[
+"........................","........................","........................",
+"........KKKKKKKK........","......KKKKKKKKKKKK......",".....KKKKKKKKKKKKKKK....",
+"....KKKKKKKKKKKKKKKKK...","....KWWKWWKWWKWWKWWK....","....KWWWWWWWWWWKWWWK....",
+"...KWWWWWWWWWWKKWWWWK...","...KWWWWWWWKWpppppWWK...","...KPPWWWWKDKppppppWK...",
+"...KWWWWWWKDKppppKppK...","...KWWWWWWKDKppppKKpK...","...KWWKKKKKPKppppKppK...",
+"...KWKKKKKKDKpppppppK...","....KKKKWppKpppppppK....","....KWWWWWpppppppppK....",
+".....KWWWWppppppppPP....",".....KWWKWppppppppK.....","......KKKWWpppppKK......",
+"........KKKKKKKK........",".....KKKK......KKKK.....","....KKKKKK....KKKKKK...."],
+nidone:[
+"........................","........................","..................PPPPP.",
+"....................P...","..................PPPPP.","........................",
+"................PPP.....",".......pKKKKKKKKP.......","......WppPPPPPPPKKP.....",
+".....ppWppPPPPPPPPK.....","....KpppppPPPPPPPPPK....","...KPpppppPPPPPPPPPPK...",
+"...KPPpKKKKPPPKKKKPPK...","...KPPPpPPPPPPPPPPPPK...","...KPPppPPPPPPPPRRppK...",
+"...KPPPPPPPPPPPRRRRRK...","...KPPpPPPPPKKWRRRpRK...","...PPPPPPPPPPPWRRRPPP...",
+"..PPPPPPPPPPPPRRRPPPPP..","..PPPPPKPPPPPPPRKPPPPP..","..PPPPPPKKKKKKKKRPPPPP..",
+"...PPPWWWWWWWWWpppPPP...","...KKKKKKKKKKKKKKKKKK...","........................"],
+soba:[
+".......p....p....p......","......p.....p...p.......","......p....p....p...RR..",
+"......P....P....P..RRR..","......PP....P...KKRRR...",".......P....P...KRRR....",
+".......KKKKKKKKKRRRRK...",".....KKppppppppKRRRRK...","....KPpPpPpPpPpPKRRK....",
+"...KppppppppppppKKKKK...","...KpPpPpPpPpPpPpPppK...","....KppppppppppppppK....",
+".....KKppppppppppKK.....","...KGGGGGGGGGGGGGGGG....","....KDDDDDDDDDKKKKK.....",
+"....KDWDDWWDDDWWKKK.....","....KWWWDWWDDDWWKKK.....",".....KWPPDDDDDKKPP......",
+".....KDPDDDDDDKKPK......",".....KDDDDDDKKKKKK......","......KKKKKKKKKKK.......",
+"........KKKKKKKK........","........KKKKKKKK........","........................"],
+traffic:[
+"........................","........................","................KKKKKK..",
+"................KWWWWK..","..............KKKWWWWKK.","..............KPPPPPPPK.",
+"..............KPPPPPPPK.","...KKKKKKK....KPPPPPPPK.","...KpppppK....KKKKKKKKK.",
+"...KpppppK..............",".KKKKKKKKKKK............",".KWWWWWWWWWK............",
+".KWWWWWWWWKKKKKKKKKK....",".KWWWWWWWWKWWKKWKKWK....",".KWWWWWWWWKWWWWWWWWK....",
+".KKKKKKKKKKKKKKKKKKKKK..","...KKK..KRRRRRRRRRRDDK..","...KKK..KRRRRRRRRRRDDK..",
+"...KKK..KGGGRRRRRRRGGG..","........KGGGRKKKKKRGGG..","....pP..KGKKKKKKKKKKKG..",
+"..........KWKK...KWKK...","..pP......KKKK...KKKK...","..........KKKK...KKKK..."],
+kotatsu:[
+"........................",".................P.p....",".................P.p....",
+"........KK.......P.p....","....KKKKPPK.............","....KRRRKK......KKKK....",
+"....KRRRK.......KWWK....","....KKKKK.......KKKK....","..KKKKKKKKKKKKKKKKKKKK..",
+"..KPPPPPPPPPPPPPPPPPPK..","..KKKKKKKKKKKKKKKKKKKK..","....KKKKKKKKKKKKKKK.....",
+"....KRKKKRKKKKKKKDK.....","...KRRPRKKWWWWKKDDPK....","...KPRPKWWWWWWWWKPWP....",
+"...KRRPKWWWWWWWWKDPK....","..KRRRKWKKKKWKKKKKDK....","..KRRRKWWWWWWWWWWKDDK...",
+"..KRPRRKPPWWWWWWPPDPK...","..KRPRPKWWWWWWWWKDPWP...",".KRRPRRRKKWWKKKKDDDPDK..",
+".KKKKKKKKKKKKKKKKKKKKK..","........................","........................"],
+futon:[
+"........................","....................PPP.",".....................PP.",
+"....................P...","....................PPP.","..KKKKKKKKKK....PPP.....",
+"..KWWWWWWppK.....PP.....","..KPPPPPPPPP....PPP.....","..KWWWWWWppK............",
+"..KKKKKKKKKK............","........................","..KKKKKKKKKKKKKKKKKKKK..",
+"..KPPPPPPKKPPPKKPRRRRK..","..KPPPWPKPPKPKPPKRRRRK..","..KPWPWPPPPPPPPPPRRRRK..",
+"..KPPPWWWPPPPPPPWWRRRK..","..KKKKKWKKKKKKKKWKKKKK..","..KKKKKKKKKKKKKKKKKKKK..",
+"..KRRRRRRRRRRRRRRDDDDK..","..KRRRpRRRRRpRRRRDpDDK..","..KRRpPpRRRpPpRRRpPpDK..",
+"..KRRRpRRRRRpRRRRDpDDK..","..GGGGGGGGGGGGGGGGGGGG..","........................"],
+ryuberu:[
+".................G.G.G..",
+".................GGGGG..",
+"................KRRRRRK.",
+"................KRRWKRK.",
+"................KRRRRRK.",
+".................KRRRKK.",
+"...............KRRpK....",
+"..............KRppK.....",
+".............KRRpK......",
+"............KRppK.......",
+"...........KRRpK........",
+".....D.D.D.KRppK........",
+"..KKDDKDDKDDKRRRK.......",
+".KRRRRRRRRRRRRRRK.......",
+"KRRRRRRDRRRDRRRRK.......",
+".KRRRRRRRRRRRRRDK.......",
+"..KKRRppppppppDDK.......",
+"....KRRpppppppK.........",
+"....KRRRK.KRRRK.........",
+"....KRRRK.KRRRK.........",
+"....KDDDK.KDDDK.........",
+"...KKKKKK.KKKKKK........",
+"........................",
+"........................"],
+otoshidama:[
+"........................","........................","....................G...",
+"...G..KKKKKKKKKKKK.GGG..","..GGG.KKWWWRRWKPPK..G...","...G..KGKWRWWRGPPK......",
+"......KGGKRWKRGPPK......","......KGGGRKGRGPPK......","...KKKKGGGGRRGGPPKKKK...",
+"...KWKKGGGGGGGGPPKKWK...","..KWWWRRRRRRRRRRRRWWWK..","..KWWWKGGGGGGGGPPKWWWK..",
+"..KWWWKGWKGGGGWKPKWWWK..","...KWKKGKKGGGGKKPKKWK...","...KKKKGKKGGGGKKPKKKK...",
+"......RRGGGGKKGPRR......","..G...RGGGGKDDKPRK......",".GGG..KGGGGKPPKPPK...G..",
+"..G...RRRRRRRRRRRR..GGG.","......KKKKKKKKKKKK...G..","........................",
+"......KKKKK..KKKKK......","......KDDDK..KDDDK......","......KKKKK..KKKKK......"],
+/* お金アイコン（五円玉みたいな穴あきコイン、文字なし）：K=輪郭 O=影 G=金 Y=明るい金 */
+coin:[
+"........................",
+"........KKKKKKKK........",
+"......KKOOOOOOOOKK......",
+".....KOOYYYYGGGGOOK.....",
+"....KOOYYYYGGGGGGOOK....",
+"...KOYYYYYGGGGGGGGGOK...",
+"..KOOYYYYGGGGGGGGGGOOK..",
+"..KOYYYYGGGGGGGGGGGGOK..",
+".KOYYYYGGGKKKKGGGGGGGOK.",
+".KOYYYGGGK....KGGGGGGOK.",
+".KOYYGGGK......KGGGGGOK.",
+".KOYGGGGK......KGGGGGOK.",
+".KOGGGGGK......KGGGGGOK.",
+".KOGGGGGK......KGGGGGOK.",
+".KOGGGGGGK....KGGGGGOOK.",
+".KOGGGGGGGKKKKGGGGGGOOK.",
+"..KOGGGGGGGGGGGGGGOOOK..",
+"..KOOGGGGGGGGGGGGOOOOK..",
+"...KOGGGGGGGGGGGOOOOK...",
+"....KOOGGGGGGGGOOOOK....",
+".....KOOGGGGGGOOOOK.....",
+"......KKOOOOOOOOKK......",
+"........KKKKKKKK........",
+"........................"]
+};
+
+/* ================= 縁起モン 全24種 =================
+   rare: 1=N 2=R 3=SR 4=UR / skill.type: power crit heal steal shield drain buff revive */
+var MONSTERS = [
+{id:"kamaboko",name:"かまぼこん",motif:"おせち・かまぼこ",rare:1,hp:24,atk:7,map:"kamaboko",
+ skill:{name:"うずまきタックル",type:"power",desc:"うずまき模様で回転しながら体当たり。1.9倍ダメージ。"},
+ flavor:"紅白のうずまきが自慢。おせちの端っこから、そっと抜け出してきた。"},
+{id:"mochi",name:"もちまる",motif:"鏡餅（小）",rare:1,hp:28,atk:6,map:"mochi",
+ skill:{name:"もちもち回復",type:"heal",desc:"やわらかい体で包み込み、味方全員のHPを回復する。"},
+ flavor:"頭のみかんは帽子ではなく、本人いわく「相棒」。"},
+{id:"mikan",name:"べにみかん",motif:"紅みかん",rare:1,hp:21,atk:8,map:"mikan",
+ skill:{name:"すっぱい一撃",type:"crit",desc:"すっぱさで相手をひるませる。会心が出やすい。"},
+ flavor:"こたつの上から世界を見ていた。甘さには自信がある。"},
+{id:"koma",name:"こまちゃん",motif:"独楽（こま）",rare:1,hp:20,atk:8,map:"koma",
+ skill:{name:"高速スピン",type:"power",desc:"目にも止まらぬ回転で切り込む。1.9倍ダメージ。"},
+ flavor:"回っていないと落ち着かない。止まるとすぐ寝る。"},
+{id:"omikuji",name:"おみくじん",motif:"おみくじ",rare:1,hp:22,atk:7,map:"omikuji",
+ skill:{name:"大吉ドロー",type:"steal",desc:"大吉を引いて、相手からお金を分けてもらう。"},
+ flavor:"体に書かれた運勢は日替わり。今日は「冒険に吉」。"},
+{id:"ema",name:"えままる",motif:"絵馬",rare:1,hp:26,atk:6,map:"ema",
+ skill:{name:"願いの盾",type:"shield",desc:"みんなの願いを背負って、味方全員に盾を張る。"},
+ flavor:"願い事をたくさん書かれて、少し重い。それでも誇らしい。"},
+{id:"fukubukuro",name:"ふくぶくろ",motif:"福袋",rare:1,hp:25,atk:6,map:"fukubukuro",
+ skill:{name:"福の分け前",type:"steal",desc:"中身の福を少し分けてもらい、お金が増える。"},
+ flavor:"中身は本人も知らない。開けるたびに何か出てくる。"},
+{id:"hagoita",name:"はごいたん",motif:"羽子板",rare:1,hp:21,atk:8,map:"hagoita",
+ skill:{name:"羽根つきスマッシュ",type:"crit",desc:"羽根を打ち返す要領でスマッシュ。会心が出やすい。"},
+ flavor:"顔に墨を塗られるのが怖くて、羽根つきは絶対に負けない。"},
+{id:"ebi",name:"えびすけ",motif:"おせち・海老",rare:2,hp:36,atk:11,map:"ebi",
+ skill:{name:"腰曲げアタック",type:"power",desc:"長寿の腰のしなりで弾く。1.9倍ダメージ。"},
+ flavor:"腰が曲がるまで長生きするのが夢。すでに曲がっている。"},
+{id:"tai",name:"めでたい",motif:"鯛",rare:2,hp:38,atk:11,map:"tai",
+ skill:{name:"めでたい波",type:"heal",desc:"おめでたい空気で、味方全員のHPを回復する。"},
+ flavor:"名前を呼ばれるたびに、少しだけおめでたくなる。"},
+{id:"daruma",name:"だるまる",motif:"だるま",rare:2,hp:42,atk:10,map:"daruma",
+ skill:{name:"七転び八起き",type:"shield",desc:"何度倒れても起き上がる構えで、味方全員に盾を張る。"},
+ flavor:"片目はまだ白い。ボスを倒したら描いてもらう約束。"},
+{id:"kadomatsu",name:"かどまつん",motif:"門松",rare:2,hp:40,atk:10,map:"kadomatsu",
+ skill:{name:"松竹梅バリア",type:"shield",desc:"門の守りで、味方全員に盾を張る。"},
+ flavor:"玄関の守り神。でも冒険にも行きたい年頃。"},
+{id:"tako",name:"たこあげん",motif:"凧揚げ",rare:2,hp:33,atk:13,map:"tako",
+ skill:{name:"天高くダイブ",type:"crit",desc:"空高く舞い上がって急降下。会心が出やすい。"},
+ flavor:"風の強い日はテンションが上がりすぎて、糸が切れる。"},
+{id:"shishi",name:"ししまい",motif:"獅子舞",rare:2,hp:39,atk:12,map:"shishi",
+ skill:{name:"噛みつき厄払い",type:"drain",desc:"頭を噛んで厄を払い、味方のHPも回復する。"},
+ flavor:"頭を噛まれると賢くなるという噂を、本人は信じている。"},
+{id:"renkon",name:"れんこん丸",motif:"おせち・れんこん",rare:2,hp:37,atk:11,map:"renkon",
+ skill:{name:"見通しの一撃",type:"power",desc:"穴から先を見通して、的確に当てる。1.9倍ダメージ。"},
+ flavor:"穴が多いので、将来の見通しが良いらしい。"},
+{id:"kagami",name:"かがみもち大将",motif:"鏡餅（大）",rare:3,hp:62,atk:16,map:"kagami",
+ skill:{name:"大将の号令",type:"buff",desc:"号令で味方全員の攻撃力を上げつつ攻撃する。"},
+ flavor:"三方に乗って登場する。降りるときは少し恥ずかしい。"},
+{id:"jubako",name:"おせち重箱",motif:"おせち・重箱",rare:3,hp:66,atk:15,map:"jubako",
+ skill:{name:"重箱フルコース",type:"heal",desc:"重箱を開けて振る舞い、味方全員のHPを大きく回復する。"},
+ flavor:"三段重ね。一段目は秘密、二段目は内緒、三段目はお楽しみ。"},
+{id:"maneki",name:"まねき紅白",motif:"招き猫",rare:3,hp:54,atk:17,map:"maneki",
+ skill:{name:"千客万来",type:"steal",desc:"お客さんを招いて、たくさんのお金を分けてもらう。"},
+ flavor:"右手はお金、左手は人。両方上げると疲れるので交代制。"},
+{id:"shimekazari",name:"しめかざりん",motif:"しめ飾り",rare:3,hp:58,atk:16,map:"shimekazari",
+ skill:{name:"結界の輪",type:"shield",desc:"神聖な輪で、味方全員に強い盾を張る。"},
+ flavor:"玄関の上で一年を見守る。冒険中は代わりにメモを貼ってきた。"},
+{id:"suzu",name:"すずりん",motif:"神社の鈴",rare:3,hp:52,atk:18,map:"suzu",
+ skill:{name:"鈴の音・浄化",type:"drain",desc:"清らかな音で攻撃し、味方のHPも回復する。"},
+ flavor:"鳴らすたびに神様が少しだけこちらを見る気がする。"},
+{id:"dragon",name:"紅白ドラゴン",motif:"干支の龍",rare:4,hp:88,atk:25,map:"dragon",
+ skill:{name:"紅白ブレス",type:"power",desc:"紅と白の炎を吐く。1.9倍の特大ダメージ。"},
+ flavor:"十二年に一度しか会えないはずが、賽銭の音で起きてきた。"},
+{id:"kadoking",name:"大門松キング",motif:"門松の王様",rare:4,hp:96,atk:23,map:"kadoking",
+ skill:{name:"王の門前払い",type:"shield",desc:"王の威厳で、味方全員に特大の盾を張る。"},
+ flavor:"門松界の王。冠は金の松ぼっくりでできている。"},
+{id:"osechicastle",name:"おせち城",motif:"重箱の城",rare:4,hp:92,atk:24,map:"osechicastle",
+ skill:{name:"城門フルオープン",type:"heal",desc:"城の台所を開放し、味方全員のHPを特大回復する。"},
+ flavor:"城主は誰なのか、住んでいるおせち達も知らない。"},
+{id:"phoenix",name:"初日の出フェニックス",motif:"初日の出",rare:4,hp:84,atk:27,map:"phoenix",
+ skill:{name:"夜明けの蘇生",type:"revive",desc:"夜明けの光で、倒れた味方を蘇らせて回復する。"},
+ flavor:"一年で最初の太陽と一緒に生まれる。寝坊は許されない。"}
+];
+var RARITY_NAME = {1:"N",2:"R",3:"SR",4:"UR"};
+var RARITY_STAR = {1:"★",2:"★★",3:"★★★",4:"★★★★"};
+
+/* 賽銭の額ごとの排出率（％） */
+var AMOUNTS = [
+ {yen:5,   rates:{1:85, 2:14, 3:1,  4:0},  note:"お試し"},
+ {yen:10,  rates:{1:70, 2:25, 3:4.5,4:0.5},note:"ご縁がありますように"},
+ {yen:30,  rates:{1:45, 2:40, 3:13, 4:2},  note:"しっかりお参り"},
+ {yen:100, rates:{1:15, 2:45, 3:32, 4:8},  note:"気合い十分"},
+ {yen:300, rates:{1:0,  2:25, 3:50, 4:25}, note:"神様もびっくり"},
+ {yen:1000,rates:{1:0,  2:0,  3:40, 4:60}, note:"大盤振る舞い"}
+];
+
+/* 敵（通常）: tier=出現ステージ帯 / hpMul・atkMul・rewardMul はステージ基準への倍率 */
+var ENEMIES = {
+ yukiusagi:{name:"ゆきうさぎ",map:"yukiusagi",tier:1,sub:"雪でできた、冷たいうさぎ",flavor:"耳が冷たい。雪合戦が大好きで、勝つまで帰してくれない。"},
+ snowman:{name:"ゆきだるまん",map:"snowman",tier:1,sub:"マフラーが自慢の雪だるま",flavor:"溶ける前に遊び倒すのが今年の目標。"},
+ dust:{name:"大掃除ホコリ",map:"dust",tier:1,hpMul:0.85,atkMul:1.15,sub:"大掃除で追い出されたホコリの塊",flavor:"家具の裏で一年かけて育った。くしゃみが止まらない。"},
+ nidone:{name:"二度寝スライム",map:"nidone",tier:1,hpMul:1.2,atkMul:0.8,sub:"あと5分…が口癖のスライム",flavor:"触ると眠くなる。目覚まし時計を3つ壊した前科あり。"},
+ ghost:{name:"こたつゆうれい",map:"ghost",tier:2,sub:"こたつから出られない幽霊",flavor:"足だけこたつに入っている。みかんを供えると喜ぶ。"},
+ homework:{name:"宿題の山",map:"homework",tier:2,hpMul:1.15,atkMul:1.05,sub:"冬休みの宿題が積み上がった姿",flavor:"「明日やる」が積み重なって山になった。書き初めが一番重い。"},
+ kanpa:{name:"寒波くん",map:"kanpa",tier:2,hpMul:0.9,atkMul:1.2,sub:"北からやってきた冷たい風",flavor:"来ると布団から出られなくなる。悪気はないらしい。"},
+ fukuwarai:{name:"福笑いバラバラ",map:"fukuwarai",tier:2,sub:"顔のパーツが全部ずれている",flavor:"目隠しで作られたため、本人も自分の顔が分からない。"},
+ oni:{name:"せつぶん鬼",map:"oni",tier:3,hpMul:1.05,atkMul:1.1,sub:"少し早めに来てしまった鬼",flavor:"豆を投げられる前に、先に来てしまった。少し反省している。"},
+ karasu:{name:"お年玉カラス",map:"karasu",tier:3,hpMul:0.85,atkMul:1.25,rewardMul:1.5,sub:"お年玉を狙うカラス",flavor:"金色のものが大好き。倒すと少し多めにお金がもらえる。"},
+ soba:{name:"年越しそば亡霊",map:"soba",tier:3,hpMul:1.1,sub:"食べ残された年越しそばの霊",flavor:"「細く長く」がモットー。すすり音が不気味に響く。"},
+ traffic:{name:"帰省ラッシュ",map:"traffic",tier:3,hpMul:1.3,atkMul:0.9,sub:"大渋滞そのものが固まった姿",flavor:"進まない。とにかく進まない。トイレ休憩が恋しい。"}
+};
+/* ボス：冒険のたびにランダム。強いほど報酬が大きい。weightは出現率％（合計100）で、
+   通常ボス5体は各19％で均等、隠しボスだけ5％と出にくい。recは固定の推奨パワー */
+var BOSSES = {
+ kotatsu:{name:"こたつ魔王",map:"kotatsu",sub:"こたつの中から出てこない魔王",flavor:"こたつは人をダメにする結界。本人はその中心でぬくぬくしている。",
+   hp:340,atk:18,reward:450,rec:400,exp:50,weight:19,special:"こたつの魔力",aoe:0.5,palette:null},
+ nemasho:{name:"寝正月大魔王",map:"futon",sub:"「正月は寝て過ごす」が口癖の大魔王",flavor:"布団と一体化している。引きずり出すには相当な気合いがいる。",
+   hp:500,atk:24,reward:750,rec:600,exp:70,weight:19,special:"布団の重圧",aoe:0.55,palette:{P:"#e01e37",W:"#ffd6de"}},
+ shukudai:{name:"宿題最終日魔王",map:"homework",sub:"冬休み最終日に現れる絶望",flavor:"自由研究・書き初め・ドリル全部入り。最終日の夜にだけ姿を現す。",
+   hp:700,atk:32,reward:1200,rec:850,exp:95,weight:19,special:"未提出の山",aoe:0.6,palette:{R:"#9d0208",W:"#ffd6de",P:"#e01e37"}},
+ rush:{name:"帰省ラッシュ龍王",map:"dragon",sub:"高速道路の大渋滞を統べる龍",flavor:"何十キロもの渋滞を引き連れて現れる。サービスエリアが唯一の救い。",
+   hp:950,atk:42,reward:1900,rec:1150,exp:130,weight:19,special:"大渋滞ブレス",aoe:0.65,palette:{R:"#9d0208",P:"#ffb703",W:"#fff3cf"}},
+ sennen:{name:"千年布団・真大魔王",map:"daruma",sub:"千年の眠りから目覚めた真の魔王",flavor:"千年寝続けた布団の重みは、山よりも重い。高レア・高レベルの仲間をそろえないと太刀打ちできない。",
+   hp:1350,atk:55,reward:3200,rec:1500,exp:180,weight:19,special:"千年の重圧",aoe:0.7,palette:{R:"#5c0a14",P:"#ffb703",W:"#ffe9a8"}},
+ /* 隠しボス：冒険スタート画面では「？？？？」、戦闘中と図鑑では名前などを公開する */
+ ryuberu:{name:"りゅべるドラゴン",map:"ryuberu",sub:"みどり好きドラゴン",flavor:"好きなおせちの具材は黒豆らしい。",
+   hp:1750,atk:66,reward:5200,rec:1900,exp:250,weight:5,special:"りゅべるブレス",aoe:0.72,hidden:true,
+   palette:{K:"#173d28",R:"#46b06e",D:"#2b7a4b",p:"#d8f3dc"}}
+};
+/* レア敵：お年玉。弱いが固くて避けやすく、数ターンで逃げる */
+var OTOSHIDAMA = {name:"お年玉",map:"otoshidama",sub:"★レアな敵！ 倒せば大量のお金★",
+ flavor:"ぽち袋の中身は夢と希望。ひらひら逃げ回るので当てるのが大変。数ターンで逃げてしまう。",
+ evade:0.42,turns:4,recByTier:[0,650,950,1400]};
+/* ステージ構成：バトル / イベント を交互に、最後がボス */
+var STAGES = [
+ {type:"battle",label:"1",tier:1,hp:44,atk:7,reward:18,rec:210,exp:14},
+ {type:"event",label:"？"},
+ {type:"battle",label:"2",tier:2,hp:88,atk:12,reward:36,rec:400,exp:24},
+ {type:"event",label:"？"},
+ {type:"battle",label:"3",tier:3,hp:150,atk:17,reward:70,rec:620,exp:36},
+ {type:"event",label:"？"},
+ {type:"boss",label:"魔"}
+];
+var RARE_CHANCE = 0.1; /* バトルステージでお年玉が出る確率 */
+var BOSS_SELECT_COST = 10000; /* 図鑑埋め用：この額を払うとボスを選んで出発できる */
+
+/* イベント：choices[].outcomes[] は重み付き抽選。effect: heal(割合) money dmg(割合) atkUp shield */
+var EVENTS = [
+{title:"湯けむり温泉",map:"mochi",text:"山あいに、小さな温泉が湧いています。湯気がぽかぽか気持ちよさそうです。",
+ choices:[
+  {label:"みんなで入る",sub:"HPが回復しそう",outcomes:[
+    {w:80,text:"いい湯でした！ みんなのHPが回復した。",effect:{heal:0.45}},
+    {w:20,text:"長湯しすぎて、のぼせてしまった…。HPが少し減った。",effect:{dmg:0.1}}]},
+  {label:"温泉たまごを売る",sub:"お金がもらえそう",outcomes:[
+    {w:70,text:"温泉たまごが大人気！ お金をもらった。",effect:{money:24}},
+    {w:30,text:"自分たちで全部食べてしまった。HPが少し回復した。",effect:{heal:0.18}}]}]},
+{title:"神社の長い階段",map:"kadomatsu",text:"目の前に、果てしなく長い石段があります。登りきると、なんだか強くなれそうです。",
+ choices:[
+  {label:"一気に駆け上がる",sub:"攻撃力が上がるかも",outcomes:[
+    {w:65,text:"登りきった！ 足腰が鍛えられ、攻撃力が上がった。",effect:{atkUp:0.18}},
+    {w:35,text:"途中で息が切れてしまった…。HPが減った。",effect:{dmg:0.14}}]},
+  {label:"ゆっくり登る",sub:"安全に進む",outcomes:[
+    {w:100,text:"景色を楽しみながら登った。HPが少し回復した。",effect:{heal:0.15}}]}]},
+{title:"福袋の屋台",map:"fukubukuro",text:"「福袋、最後のひとつ！」屋台のおじさんが呼びかけています。中身は開けてのお楽しみ。",
+ choices:[
+  {label:"福袋を開ける",sub:"何が出るかは運次第",outcomes:[
+    {w:40,text:"大当たり！ 金色の小判が入っていた。お金が増えた。",effect:{money:45}},
+    {w:35,text:"お菓子の詰め合わせだった。HPが回復した。",effect:{heal:0.3}},
+    {w:25,text:"中身は…去年のカレンダーだった。がっかり。",effect:{}}]},
+  {label:"屋台を手伝う",sub:"確実にお礼がもらえる",outcomes:[
+    {w:100,text:"呼び込みを手伝った。お礼にお金をもらった。",effect:{money:16}}]}]},
+{title:"おみくじの木",map:"omikuji",text:"大きな木に、おみくじがたくさん結ばれています。ひとつ引いてみますか？",
+ choices:[
+  {label:"おみくじを引く",sub:"運勢は神様次第",outcomes:[
+    {w:35,text:"大吉！ 金運アップ。お金が増えた。",effect:{money:32}},
+    {w:35,text:"吉。健康運アップ。HPが回復した。",effect:{heal:0.3}},
+    {w:30,text:"末吉。…まあ、悪くない。攻撃力が少し上がった。",effect:{atkUp:0.1}}]},
+  {label:"木に登って景色を見る",sub:"気分転換",outcomes:[
+    {w:100,text:"遠くにボスの城（こたつ）が見えた。気合いが入った。",effect:{atkUp:0.08}}]}]},
+{title:"餅つき大会",map:"mochi",text:"村の広場で餅つき大会が開かれています。「つき手が足りないんだ、手伝ってくれないか」",
+ choices:[
+  {label:"全力で餅をつく",sub:"鍛えられそう",outcomes:[
+    {w:60,text:"見事な餅がつけた！ 攻撃力が上がり、つきたてでHPも回復した。",effect:{atkUp:0.14,heal:0.15}},
+    {w:40,text:"杵が重すぎて、腕がぷるぷる…。HPが少し減った。",effect:{dmg:0.1}}]},
+  {label:"つきたてを食べる",sub:"HP回復",outcomes:[
+    {w:100,text:"きなこ餅、最高！ HPが回復した。",effect:{heal:0.35}}]}]},
+{title:"凧揚げの丘",map:"tako",text:"風の強い丘で、子どもたちが凧揚げをしています。大きな凧が空高く舞っています。",
+ choices:[
+  {label:"凧揚げ勝負をする",sub:"勝てばお金がもらえる",outcomes:[
+    {w:55,text:"勝った！ 景品のお金をもらった。",effect:{money:30}},
+    {w:45,text:"糸が絡まって負けてしまった…。でも楽しかった。",effect:{heal:0.1}}]},
+  {label:"凧に乗ってみる",sub:"空を飛べるかも",outcomes:[
+    {w:50,text:"空を飛んだ！ 風の力で攻撃力が上がった。",effect:{atkUp:0.15}},
+    {w:50,text:"落ちてしまった…。HPが減った。",effect:{dmg:0.16}}]}]},
+{title:"甘酒のふるまい",map:"suzu",text:"神社の境内で、甘酒が無料でふるまわれています。あたたかい湯気が立っています。",
+ choices:[
+  {label:"甘酒を飲む",sub:"HP回復",outcomes:[
+    {w:100,text:"ほっとする甘さ。HPが回復した。",effect:{heal:0.4}}]},
+  {label:"配るのを手伝う",sub:"お礼がもらえる",outcomes:[
+    {w:100,text:"「ありがとう」とお礼にお金をもらった。HPも少し回復した。",effect:{money:18,heal:0.12}}]}]},
+{title:"雪合戦",map:"snowman",text:"雪だるまたちが雪合戦をしています。「仲間に入らない？ 勝ったら賞金だよ」",
+ choices:[
+  {label:"雪合戦に参加する",sub:"賞金を狙う",outcomes:[
+    {w:55,text:"見事勝利！ 賞金をもらった。",effect:{money:34}},
+    {w:45,text:"雪玉が直撃した…。HPが減った。",effect:{dmg:0.13}}]},
+  {label:"雪だるま作りを手伝う",sub:"盾がもらえる",outcomes:[
+    {w:100,text:"立派な雪の壁ができた。次のバトルで盾になる。",effect:{shield:26}}]}]}
+];
+
+/* ================= 状態 ================= */
+var state = {
+  money: 10,
+  owned: {},          /* id -> {lv, count} */
+  party: [],          /* 編成中の id（最大4） */
+  selectedAmount: 10,
+  summonCount: 0,
+  bossClears: 0,
+  seenEnemies: {},    /* key -> {seen, defeated} 敵図鑑 */
+  run: null,          /* 冒険中データ */
+  sound: true,
+  autoPlay: false     /* 自動で戦い・イベントを進める ON/OFF */
+};
+var MON_BY_ID = {};
+MONSTERS.forEach(function(m){ MON_BY_ID[m.id] = m; });
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function statsOf(mon, lv){
+  var g = lv - 1;
+  return { hp: Math.round(mon.hp * (1 + g * 0.22)), atk: Math.round(mon.atk * (1 + g * 0.18)) };
+}
+/* 冒険パワー：レア度・レベルが高いほど大きくなる強さの目安 */
+function powerOf(mon, lv){
+  var st = statsOf(mon, lv);
+  return Math.round(st.hp * 1.2 + st.atk * 6);
+}
+function partyPower(){
+  return state.party.reduce(function(sum, id){
+    return sum + powerOf(MON_BY_ID[id], state.owned[id].lv);
+  }, 0);
+}
+/* 推奨パワー・敵の強さは、冒険スタート画面／図鑑／戦闘中のすべてで
+   ここの計算だけを使う（表示がバラバラにならないように）。
+   討伐回数で推奨パワーや強さは上がらない固定値。報酬だけ討伐回数で増える。 */
+function bossStats(key){
+  var b = BOSSES[key];
+  return {
+    hp: b.hp,
+    atk: b.atk,
+    reward: Math.round(b.reward * (1 + state.bossClears * 0.25)),
+    rec: b.rec
+  };
+}
+function stageOfTier(tier){
+  return STAGES.filter(function(st){ return st.type === "battle" && st.tier === tier; })[0];
+}
+function stageRec(tier){
+  return stageOfTier(tier).rec;
+}
+function enemyStats(key){
+  var e = ENEMIES[key], stage = stageOfTier(e.tier);
+  return {
+    hp: Math.round(stage.hp * (e.hpMul || 1)),
+    atk: Math.round(stage.atk * (e.atkMul || 1)),
+    reward: Math.round(stage.reward * (e.rewardMul || 1) * (1 + state.bossClears * 0.15)),
+    rec: Math.round(stage.rec * ((e.hpMul || 1) + (e.atkMul || 1)) / 2)
+  };
+}
+function otoshidamaRec(tier){ return OTOSHIDAMA.recByTier[tier] || OTOSHIDAMA.recByTier[3]; }
+function powerRank(p){
+  if (p <= 0) return "まだ編成が空っぽ";
+  if (p < 250) return "駆け出しパーティ";
+  if (p < 500) return "一人前パーティ";
+  if (p < 800) return "ベテランパーティ";
+  if (p < 1200) return "強豪パーティ";
+  if (p < 1800) return "英雄パーティ";
+  return "伝説級パーティ";
+}
+function verdictHTML(rec){
+  var p = partyPower();
+  var ratio = rec > 0 ? p / rec : 1;
+  var label, cls;
+  if (ratio >= 1.3){ label = "余裕あり"; cls = "verdict-ok"; }
+  else if (ratio >= 0.9){ label = "互角くらい"; cls = "verdict-even"; }
+  else if (ratio >= 0.65){ label = "危険！"; cls = "verdict-danger"; }
+  else { label = "かなり無謀…"; cls = "verdict-hard"; }
+  return "<span class=\"rec\">推奨パワー " + rec + "</span> ／ あなた " + p +
+    "　<span class=\"" + cls + "\">" + label + "</span>";
+}
+/* 経験値：冒険でたまり、Lv.10まで上がる */
+function expNeed(lv){ return lv >= 10 ? Infinity : 18 + (lv - 1) * 14; }
+function markEnemy(key, defeated){
+  if (!state.seenEnemies[key]) state.seenEnemies[key] = { seen: 0, defeated: 0 };
+  if (defeated) state.seenEnemies[key].defeated++;
+  else state.seenEnemies[key].seen++;
+}
+function ownedCount(){ return Object.keys(state.owned).length; }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ================= ドット絵描画 ================= */
+/* 金貨だけの配色（紅白パレットの上に重ねる） */
+var COIN_PALETTE = { K:"#5c3800", D:"#7a4200", O:"#e08a00", G:"#ffb703", Y:"#ffe9a8", W:"#fff8e1" };
+function pixelCanvas(mapKey, paletteOverride, className){
+  var map = MAPS[mapKey];
+  var cv = document.createElement("canvas");
+  cv.width = map[0].length; cv.height = map.length;
+  cv.className = "pixel" + (className ? " " + className : "");
+  var ctx = cv.getContext("2d");
+  var pal = {};
+  Object.keys(PALETTE).forEach(function(k){ pal[k] = PALETTE[k]; });
+  if (paletteOverride) Object.keys(paletteOverride).forEach(function(k){ pal[k] = paletteOverride[k]; });
+  for (var y = 0; y < map.length; y++){
+    var row = map[y];
+    for (var x = 0; x < row.length; x++){
+      var ch = row[x];
+      if (ch === "." || !pal[ch]) continue;
+      ctx.fillStyle = pal[ch];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  return cv;
+}
+function silhouetteCanvas(mapKey){
+  var map = MAPS[mapKey];
+  var cv = document.createElement("canvas");
+  cv.width = map[0].length; cv.height = map.length; cv.className = "pixel";
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#e8b7c2";
+  for (var y = 0; y < map.length; y++)
+    for (var x = 0; x < map[y].length; x++)
+      if (map[y][x] !== ".") ctx.fillRect(x, y, 1, 1);
+  return cv;
+}
+/* 神社（鳥居と賽銭箱）のドット絵：120x80ドット */
+function drawShrine(){
+  var cv = document.getElementById("shrineCanvas");
+  var ctx = cv.getContext("2d");
+  var S = 2; /* 1ドット=2px、120x80ドット（表示サイズは従来どおり） */
+  function px(x,y,w,h,c){ ctx.fillStyle = c; ctx.fillRect(x*S, y*S, w*S, h*S); }
+  function ell(cx,cy,rx,ry,c){
+    for (var y=-ry;y<=ry;y++){
+      var w = Math.floor(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));
+      px(cx-w, cy+y, w*2+1, 1, c);
+    }
+  }
+  function line(x0,y0,x1,y1,c){
+    var steps = Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);
+    for (var i=0;i<=steps;i++)
+      px(Math.round(x0+(x1-x0)*i/steps), Math.round(y0+(y1-y0)*i/steps), 1, 1, c);
+  }
+  var K="#4a0a14", D="#9d0208", R="#e01e37", P="#ff8fa3", p="#ffd6de", W="#fffafa", G="#ffb703";
+
+  /* 空（朝焼けのグラデーション） */
+  px(0,0,120,80,"#ffe5ec");
+  px(0,0,120,10,"#ffd6de"); px(0,10,120,10,"#ffe0e8");
+  px(0,20,120,14,"#ffe9ef"); px(0,34,120,16,"#fff0f3");
+  /* 太陽と光 */
+  ell(102,7,6,6,R); ell(102,7,4,4,"#ff3350");
+  px(99,4,2,2,W);
+  /* 雲 */
+  ell(18,10,11,3,W); ell(24,8,7,3,W); ell(12,8,6,2,W);
+  ell(78,7,9,2,W); ell(83,5,6,2,W);
+  px(8,12,22,1,p); px(70,9,18,1,p);
+  /* 遠くの丘 */
+  ell(4,58,30,9,p); ell(116,58,30,9,p);
+  /* 雪の地面と参道 */
+  px(0,64,120,16,W); px(0,64,120,2,p);
+  px(38,66,44,14,"#ffeef2");
+  px(38,70,44,1,p); px(36,74,48,1,p); px(34,78,52,1,p);
+  [[10,71],[24,77],[96,72],[108,78]].forEach(function(pt){
+    px(pt[0],pt[1],3,1,P); px(pt[0]+1,pt[1]-1,1,3,P);
+  });
+
+  /* 鳥居 */
+  /* 笠木（反り） */
+  px(14,12,92,3,D); px(16,10,88,2,D); px(12,13,4,4,D); px(104,13,4,4,D);
+  px(16,10,88,1,P);
+  /* 島木 */
+  px(18,15,84,4,R); px(18,15,84,1,P); px(18,18,84,1,D);
+  /* 額束 */
+  px(56,19,8,7,D); px(57,20,6,5,G); px(59,21,2,3,D);
+  /* 貫 */
+  px(28,27,64,4,R); px(28,27,64,1,P); px(28,30,64,1,D);
+  /* 柱 */
+  [26,86].forEach(function(x){
+    px(x,19,8,46,R);
+    px(x,19,2,46,P); px(x+6,19,2,46,D);
+    px(x-2,63,12,3,D); px(x-2,63,12,1,P);       /* 台 */
+    px(x-1,17,10,2,D);                            /* 柱頭 */
+  });
+
+  /* しめ縄・紙垂・鈴 */
+  for (var i=0;i<=44;i++){
+    var t=i/44, rx2=38+44*t, ry2=33+Math.sin(t*Math.PI)*4;
+    px(Math.round(rx2),Math.round(ry2)+2,2,1,D);
+    px(Math.round(rx2),Math.round(ry2),2,2,G);
+  }
+  [43,53,64,74].forEach(function(x){
+    px(x-1,39,5,7,p);
+    px(x,37,3,2,W); px(x+1,39,3,2,W); px(x,41,3,2,W); px(x+1,43,2,3,W);
+  });
+  line(60,36,60,41,D);
+  ell(60,45,5,4,G); px(56,45,9,1,D); px(58,42,2,2,W);
+  px(59,49,3,4,R); px(58,53,1,3,R); px(60,53,1,3,R); px(62,53,1,3,R);
+
+  /* 提灯（貫の両端） */
+  [34,82].forEach(function(x){
+    line(x+2,31,x+2,34,K);
+    ell(x+2,39,5,6,R); ell(x+2,39,3,6,"#ff5d73");
+    px(x-1,34,7,1,K); px(x-1,44,7,1,K);
+    px(x+1,38,3,3,W); px(x+2,39,1,1,R);
+    px(x+1,45,3,3,G);
+  });
+
+  /* 賽銭箱 */
+  px(42,58,36,3,K);                              /* 格子の天板 */
+  for (var j=0;j<9;j++) px(44+j*4,58,2,3,P);
+  px(44,61,32,9,D);
+  for (var m=0;m<7;m++) px(47+m*4,61,1,9,K);     /* 縦格子 */
+  px(44,61,32,1,P);
+  ell(60,65,4,3,G); px(59,64,2,2,D);             /* 金の紋 */
+  px(40,70,40,2,K);
+  px(44,72,4,3,K); px(72,72,4,3,K);
+
+  /* 門松（左右） */
+  [6,98].forEach(function(bx){
+    /* 松の枝（竹の後ろに扇形） */
+    ell(bx+1,42,5,5,P); ell(bx+14,42,5,5,P); ell(bx+7,39,6,4,P);
+    for (var n=0;n<5;n++){
+      line(bx+7,50,bx-1+n*2,40+n*2,P);
+      line(bx+8,50,bx+16-n*2,40+n*2,P);
+    }
+    /* 竹3本 */
+    [[bx,42],[bx+5.5,37],[bx+11,42]].forEach(function(b){
+      var bx2=Math.round(b[0]);
+      px(bx2,b[1],5,17,P);
+      px(bx2+1,b[1],2,17,W); px(bx2+4,b[1],1,17,D);
+      px(bx2,b[1]+5,5,1,R); px(bx2,b[1]+11,5,1,R);
+      px(bx2+1,b[1],3,1,p);
+    });
+    /* 梅の花 */
+    [[bx,50],[bx+15,50],[bx+7,47]].forEach(function(pt){
+      px(pt[0],pt[1],1,1,R);
+      px(pt[0]-1,pt[1],1,1,P); px(pt[0]+1,pt[1],1,1,P);
+      px(pt[0],pt[1]-1,1,1,P); px(pt[0],pt[1]+1,1,1,P);
+    });
+    /* 鉢と縄 */
+    px(bx,54,16,11,R); px(bx+12,54,4,11,D); px(bx,54,2,11,P);
+    px(bx,63,1,2,"#fff0f3"); px(bx+15,63,1,2,"#fff0f3");
+    px(bx,58,16,2,G); px(bx+6,57,4,4,G); px(bx+7,58,2,2,D);
+    px(bx-1,65,18,2,K);
+  });
+
+  /* 降る雪 */
+  [[8,24],[22,34],[34,18],[48,8],[70,14],[84,26],[96,34],[110,20],
+   [16,52],[104,54],[40,44],[80,46],[58,4],[28,58],[92,60]].forEach(function(pt){
+    px(pt[0],pt[1],2,2,W);
+  });
+}
+
+/* ================= 効果音 ================= */
+var audioCtx = null;
+function beep(freq, dur, type, vol, delay){
+  if (!state.sound) return;
+  try{
+    ensureAudio();
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){}
+}
+function sfx(name){
+  if (name === "coin"){ beep(1320,.09,"square",.05); beep(1760,.16,"square",.05,.07); }
+  else if (name === "summon"){ [523,659,784,1047].forEach(function(f,i){ beep(f,.16,"square",.055,i*.1); }); }
+  else if (name === "rare"){ [523,659,784,1047,1319,1568].forEach(function(f,i){ beep(f,.2,"square",.06,i*.11); }); }
+  else if (name === "hit"){ beep(180,.12,"sawtooth",.06); beep(120,.14,"sawtooth",.05,.05); }
+  else if (name === "hurt"){ beep(300,.14,"sawtooth",.05); beep(200,.18,"sawtooth",.05,.08); }
+  else if (name === "heal"){ [659,784,988].forEach(function(f,i){ beep(f,.16,"sine",.06,i*.09); }); }
+  else if (name === "win"){ [784,988,1175,1568].forEach(function(f,i){ beep(f,.22,"square",.06,i*.13); }); }
+  else if (name === "lose"){ [392,330,262].forEach(function(f,i){ beep(f,.26,"triangle",.06,i*.18); }); }
+  else if (name === "click"){ beep(880,.06,"square",.035); }
+}
+
+/* ================= BGM（Web Audioで生成・新年風） =================
+   通常＝琴と鈴の穏やかな曲／バトル＝太鼓で駆ける曲／ボス＝重く不穏な曲。
+   最初のタップ・キー操作で再生開始（ブラウザの自動再生制限のため）。 */
+var BGM_TRACKS = {
+  normal: {
+    bpm: 96, bell: [88, 93, 88, 93, 93, 88, 93, 88],
+    roots: [48, 45, 41, 43, 45, 41, 43, 48],
+    melody: [
+      76,0,79,81,79,0,76,74, 72,0,74,76,74,0,0,0,
+      76,0,79,81,84,0,81,79, 81,0,79,76,74,0,72,0,
+      74,0,76,79,81,0,79,76, 74,0,72,74,76,0,0,0,
+      76,79,81,79,76,74,72,74, 76,0,0,0,72,0,0,0]
+  },
+  battle: {
+    bpm: 144, bell: [86, 0, 82, 0, 86, 0, 89, 0],
+    roots: [38, 38, 34, 38, 38, 34, 36, 38],
+    melody: [
+      74,74,0,75,79,0,81,79, 75,0,74,0,70,0,74,0,
+      74,74,0,75,79,81,82,81, 79,0,75,0,74,0,0,0,
+      86,0,82,81,79,0,81,79, 75,0,79,0,81,0,82,0,
+      81,79,75,79,74,75,70,74, 74,0,74,0,86,0,0,0]
+  },
+  boss: {
+    bpm: 138, bell: [74, 0, 75, 0, 74, 0, 73, 0],
+    roots: [38, 38, 34, 38, 38, 34, 37, 38],
+    melody: [
+      62,0,62,63,66,0,63,62, 61,0,62,0,58,0,62,0,
+      62,0,62,63,69,0,66,63, 65,0,63,0,62,0,0,0,
+      74,0,70,69,66,0,69,70, 63,0,66,0,69,0,70,0,
+      69,66,63,66,62,63,61,62, 62,0,62,0,74,0,0,0]
+  }
+};
+var bgm = { track: null, desired: "normal", playing: false, started: false, step: 0, nextTime: 0, timer: null };
+var bgmGain = null, noiseBuf = null;
+function ensureAudio(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  if (!bgmGain){
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.value = 0.9;
+    bgmGain.connect(audioCtx.destination);
+  }
+  return audioCtx;
+}
+function midiFreq(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+function bgmTone(midi, time, dur, type, vol){
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = midiFreq(midi);
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(vol, time + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  o.connect(g); g.connect(bgmGain);
+  o.start(time); o.stop(time + dur + 0.05);
+}
+function bgmBell(midi, time, vol){
+  bgmTone(midi, time, 1.4, "sine", vol);
+  bgmTone(midi + 19, time, 0.7, "sine", vol * 0.35);
+}
+function bgmTaiko(time, vol, base){
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(base || 150, time);
+  o.frequency.exponentialRampToValueAtTime(55, time + 0.22);
+  g.gain.setValueAtTime(vol, time);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.3);
+  o.connect(g); g.connect(bgmGain);
+  o.start(time); o.stop(time + 0.35);
+}
+function bgmShaker(time, vol){
+  if (!noiseBuf){
+    noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  }
+  var src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  src.buffer = noiseBuf;
+  f.type = "highpass"; f.frequency.value = 6000;
+  g.gain.setValueAtTime(vol, time);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+  src.connect(f); f.connect(g); g.connect(bgmGain);
+  src.start(time);
+}
+function scheduleBgmStep(trackName, step, time){
+  var tr = BGM_TRACKS[trackName];
+  var bar = Math.floor(step / 8), beat = step % 8, root = tr.roots[bar];
+  var eighth = 60 / tr.bpm / 2;
+  var mel = tr.melody[step];
+  if (trackName === "normal"){
+    if (mel) bgmTone(mel, time, eighth * 1.9, "triangle", 0.055);
+    if (beat === 0 || beat === 4) bgmTone(root, time, eighth * 3, "triangle", 0.045);
+    if (beat === 3 || beat === 6) bgmTone(root + 7, time, eighth * 1.6, "triangle", 0.03);
+    if (beat % 2 === 1) bgmTone(root + 12 + [7, 12, 7, 16][(beat - 1) / 2], time, eighth * 1.4, "triangle", 0.018);
+    if (beat === 0) bgmTaiko(time, 0.11, 130);
+    if (beat === 4) bgmTaiko(time, 0.06, 160);
+    if (beat % 2 === 1) bgmShaker(time, 0.008);
+    if (beat === 0 && tr.bell[bar]) bgmBell(tr.bell[bar], time, 0.022);
+  } else if (trackName === "battle"){
+    if (mel) bgmTone(mel, time, eighth * 1.25, "square", 0.032);
+    bgmTone(root + (beat % 4 === 2 ? 12 : 0), time, eighth * 1.1, "triangle", 0.06);
+    if (beat % 2 === 1) bgmTone(root + 19, time, eighth * 0.9, "square", 0.014);
+    if (beat === 0 || beat === 3 || beat === 4 || beat === 6) bgmTaiko(time, beat === 0 ? 0.16 : 0.11, 150);
+    bgmShaker(time, beat % 2 ? 0.02 : 0.01);
+    if (beat === 0 && tr.bell[bar]) bgmBell(tr.bell[bar], time, 0.016);
+  } else { /* boss */
+    if (mel){
+      bgmTone(mel, time, eighth * 1.5, "sawtooth", 0.026);
+      bgmTone(mel - 12, time, eighth * 1.5, "triangle", 0.04);
+    }
+    if (beat !== 7) bgmTone(root + (beat === 3 || beat === 6 ? 1 : 0), time, eighth * 1.15, "triangle", 0.07);
+    if (beat === 0 || beat === 2 || beat === 3 || beat === 5 || beat === 6) bgmTaiko(time, beat === 0 ? 0.2 : 0.13, 110);
+    bgmShaker(time, beat % 2 ? 0.016 : 0.008);
+    if (beat === 0 && tr.bell[bar]) bgmBell(tr.bell[bar], time, 0.03);
+    if (beat === 0) bgmTone(root - 12, time, eighth * 8, "sawtooth", 0.012);
+  }
+}
+function bgmScheduler(){
+  if (!bgm.playing || !audioCtx) return;
+  if (bgm.nextTime < audioCtx.currentTime - 0.4) bgm.nextTime = audioCtx.currentTime + 0.06;
+  while (bgm.nextTime < audioCtx.currentTime + 0.28){
+    var tr = BGM_TRACKS[bgm.track];
+    scheduleBgmStep(bgm.track, bgm.step, bgm.nextTime);
+    bgm.nextTime += 60 / tr.bpm / 2;
+    bgm.step = (bgm.step + 1) % tr.melody.length;
+  }
+}
+function startBgm(trackName){
+  try{
+    ensureAudio();
+    if (bgmGain){
+      bgmGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      bgmGain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+    }
+    bgm.track = trackName;
+    bgm.step = 0;
+    bgm.nextTime = audioCtx.currentTime + 0.07;
+    bgm.playing = true;
+    if (bgm.timer) clearInterval(bgm.timer);
+    bgm.timer = setInterval(bgmScheduler, 80);
+    bgmScheduler();
+  }catch(e){}
+}
+function stopBgm(){
+  bgm.playing = false;
+  bgm.track = null;
+  if (bgm.timer){ clearInterval(bgm.timer); bgm.timer = null; }
+  if (audioCtx && bgmGain){
+    bgmGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    bgmGain.gain.setValueAtTime(bgmGain.gain.value, audioCtx.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+  }
+}
+function desiredBgmTrack(){
+  var run = state.run;
+  if (run && !run.ended && run.phase === "battle" && run.enemy &&
+      document.body.classList.contains("adv-mode")){
+    return run.enemy.isBoss ? "boss" : "battle";
+  }
+  return "normal";
+}
+function updateBgm(force){
+  if (force) bgm.started = true;
+  bgm.desired = desiredBgmTrack();
+  if (!state.sound || !bgm.started) return;
+  if (!bgm.playing){ startBgm(bgm.desired); return; }
+  if (bgm.track !== bgm.desired){
+    /* 曲の切り替え：太鼓（ボスは鈴も）を合図にすぐ切り替える */
+    try{
+      ensureAudio();
+      var t = audioCtx.currentTime + 0.03;
+      if (bgm.desired !== "normal") bgmTaiko(t, 0.18, bgm.desired === "boss" ? 100 : 150);
+      if (bgm.desired === "boss") bgmBell(74, t, 0.035);
+    }catch(e){}
+    startBgm(bgm.desired);
+  }
+}
+function unlockAudio(){
+  if (!state.sound) return;
+  bgm.started = true;
+  try{ ensureAudio(); }catch(e){}
+  updateBgm();
+}
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("keydown", unlockAudio);
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden){ if (bgm.playing) stopBgm(); }
+  else if (state.sound && bgm.started) updateBgm(true);
+});
+
+/* ================= 共通UI ================= */
+var toastTimer = null;
+function toast(msg){
+  var el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+}
+function renderHud(){
+  autoSave(); /* お金・仲間・編成などが変わるたびに呼ばれるので、ここで自動セーブ */
+  document.getElementById("moneyAmount").textContent = state.money;
+  document.getElementById("hudZukan").textContent = ownedCount() + " / " + MONSTERS.length;
+  var bossEl = document.getElementById("hudBoss");
+  if (state.bossClears > 0){
+    bossEl.innerHTML = "ボス <span class=\"boss-clear\">★討伐済み ×" + state.bossClears + "</span>";
+  } else {
+    bossEl.textContent = "ボス 未討伐";
+  }
+  document.getElementById("partyBadge").textContent = state.party.length + "/4";
+  document.getElementById("zukanBadge").textContent = ownedCount();
+  document.getElementById("summonWallet").textContent = "所持金 " + state.money + "円";
+  document.getElementById("partyCount").textContent = state.party.length + " / 4匹";
+  document.getElementById("zukanCount").textContent = ownedCount() + " / " + MONSTERS.length;
+}
+var TABS = ["summon","party","adv","zukan"];
+/* タブや「召喚へ」「冒険へ」などのボタンを押したら、タブが画面上部（HUDのすぐ下）に
+   来る位置へ即座に移動する。パネルの高さが変わっても画面が一番下へ飛ばないよう、
+   パネルの切り替えと描画が終わってからスクロールする。 */
+function scrollTabsToTop(name){
+  function jump(){
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto"; /* html の smooth を一時的に止めて即座に移動 */
+    if (name === "adv"){
+      window.scrollTo(0, 0);
+    } else {
+      var tabs = document.querySelector(".tabs");
+      var panel = document.getElementById("panel-" + name);
+      /* sticky の top（safe-area込みの実寸）を測る */
+      var probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;left:0;width:0;height:0;visibility:hidden;pointer-events:none;top:" +
+        window.getComputedStyle(tabs).top;
+      document.body.appendChild(probe);
+      var stickyTop = probe.getBoundingClientRect().top;
+      probe.parentNode.removeChild(probe);
+      if (!isFinite(stickyTop) || stickyTop < 0) stickyTop = 84;
+      var gap = parseFloat(window.getComputedStyle(panel).marginTop) || 0;
+      var panelTop = panel.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
+      var y = panelTop - gap - tabs.offsetHeight - stickyTop;
+      window.scrollTo(0, Math.max(0, y));
+    }
+    root.style.scrollBehavior = prev;
+  }
+  jump();
+  /* ブラウザ側のスクロール位置調整に上書きされないよう、次の描画でもう一度そろえる */
+  if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+}
+function switchTab(name){
+  autoSave(); /* 冒険終了後の「召喚へ」などで run を空にした直後も保存する */
+  if (name !== "adv" && typeof autoTimer !== "undefined" && autoTimer){
+    clearTimeout(autoTimer); autoTimer = null;
+  }
+  document.body.classList.toggle("adv-mode", name === "adv");
+  TABS.forEach(function(t){
+    document.getElementById("tab-" + t).setAttribute("aria-selected", t === name ? "true" : "false");
+    document.getElementById("panel-" + t).hidden = t !== name;
+  });
+  if (name === "party") renderParty();
+  if (name === "adv") renderAdventure();
+  if (name === "zukan") renderZukan();
+  updateBgm();
+  scrollTabsToTop(name);
+}
+TABS.forEach(function(t){
+  document.getElementById("tab-" + t).addEventListener("click", function(){ sfx("click"); switchTab(t); });
+});
+document.getElementById("soundBtn").addEventListener("click", function(){
+  state.sound = !state.sound;
+  autoSave();
+  this.setAttribute("aria-pressed", state.sound ? "true" : "false");
+  this.setAttribute("aria-label", state.sound ? "音を消す" : "音を出す");
+  if (state.sound){ sfx("click"); updateBgm(true); } else { stopBgm(); }
+});
+document.getElementById("detailPopClose").addEventListener("click", hidePop);
+document.getElementById("detailPop").addEventListener("click", function(e){
+  if (e.target === this) hidePop();
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape") hidePop();
+});
+
+/* 詳細ポップアップ（とくぎ・図鑑で共用） */
+function showPop(html){
+  var body = document.getElementById("detailPopBody");
+  body.innerHTML = html;
+  document.getElementById("detailPop").hidden = false;
+  body.scrollTop = 0;
+  document.getElementById("detailPopClose").focus({ preventScroll: true });
+  return body;
+}
+function hidePop(){
+  document.getElementById("detailPop").hidden = true;
+  if (typeof scheduleAuto === "function") scheduleAuto(400);
+}
+
+/* 縁起モンカード（召喚結果・図鑑詳細で共用） */
+function monCardHTML(mon, lv, extraTag){
+  var st = statsOf(mon, lv);
+  var owned = state.owned[mon.id];
+  var expLine = "";
+  if (owned){
+    expLine = lv >= 10
+      ? "<p class=\"mon-motif\">経験値 MAX（Lv.10）</p>"
+      : "<p class=\"mon-motif\">経験値 " + (owned.exp || 0) + " / " + expNeed(lv) + "（あと" + (expNeed(lv) - (owned.exp || 0)) + "でLvアップ）</p>";
+  }
+  return "<div class=\"mon-card r" + mon.rare + "\">" +
+    "<div><span class=\"rarity-tag r" + mon.rare + "\">" + RARITY_NAME[mon.rare] + " " + RARITY_STAR[mon.rare] + "</span>" + (extraTag || "") + "</div>" +
+    "<div class=\"stage\" data-stage=\"" + mon.id + "\"></div>" +
+    "<h3 class=\"mon-name\">" + esc(mon.name) + "</h3>" +
+    "<p class=\"mon-motif\">" + esc(mon.motif) + "　Lv." + lv + "</p>" + expLine +
+    "<div class=\"stat-row\"><span class=\"stat-chip\">HP <b>" + st.hp + "</b></span>" +
+    "<span class=\"stat-chip\">こうげき <b>" + st.atk + "</b></span>" +
+    "<span class=\"stat-chip\">パワー <b>" + powerOf(mon, lv) + "</b></span></div>" +
+    "<div class=\"skill-box\"><b>とくぎ「" + esc(mon.skill.name) + "」</b><br />" + esc(mon.skill.desc) + "</div>" +
+    "<p class=\"mon-flavor\">" + esc(mon.flavor) + "</p></div>";
+}
+function mountStage(container, mon, sparks){
+  var stage = container.querySelector("[data-stage=\"" + mon.id + "\"]");
+  if (!stage) return;
+  stage.appendChild(pixelCanvas(mon.map));
+  if (sparks && !reduced){
+    var colors = ["#e01e37","#ff8fa3","#ffb703","#fffafa"];
+    for (var i = 0; i < 16; i++){
+      var s = document.createElement("span");
+      s.className = "spark";
+      var ang = (i / 16) * Math.PI * 2, dist = 70 + Math.random() * 60;
+      s.style.left = "50%"; s.style.top = "50%";
+      s.style.background = colors[i % colors.length];
+      s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+      s.style.setProperty("--dy", Math.sin(ang) * dist + "px");
+      stage.appendChild(s);
+    }
+  }
+}
+
+/* ================= 召喚 ================= */
+function currentAmount(){
+  for (var i = 0; i < AMOUNTS.length; i++) if (AMOUNTS[i].yen === state.selectedAmount) return AMOUNTS[i];
+  return AMOUNTS[1];
+}
+function renderAmounts(){
+  autoSave(); /* 賽銭の額の選択も保存対象 */
+  var grid = document.getElementById("amountGrid");
+  grid.innerHTML = "";
+  AMOUNTS.forEach(function(a){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "amount-btn";
+    btn.setAttribute("aria-pressed", a.yen === state.selectedAmount ? "true" : "false");
+    btn.innerHTML = a.yen + "円<small>" + esc(a.note) + "</small>";
+    btn.disabled = state.money < a.yen;
+    btn.addEventListener("click", function(){
+      state.selectedAmount = a.yen; sfx("click"); renderAmounts();
+    });
+    grid.appendChild(btn);
+  });
+  var r = currentAmount().rates;
+  document.getElementById("ratesLine").innerHTML =
+    state.selectedAmount + "円の排出率　" +
+    "<b class=\"r-n\">N " + r[1] + "%</b>　<b class=\"r-r\">R " + r[2] + "%</b>　" +
+    "<b class=\"r-sr\">SR " + r[3] + "%</b>　<b class=\"r-ur\">UR " + r[4] + "%</b>";
+  var btn = document.getElementById("summonBtn");
+  btn.textContent = state.selectedAmount + "円を投げて召喚！";
+  btn.disabled = state.money < state.selectedAmount;
+  document.getElementById("firstNote").style.display = state.summonCount === 0 ? "" : "none";
+  document.getElementById("rescueBox").classList.toggle("show", state.money < 5);
+}
+function pickRarity(rates){
+  var roll = Math.random() * 100;
+  if (roll < rates[4]) return 4;
+  if (roll < rates[4] + rates[3]) return 3;
+  if (roll < rates[4] + rates[3] + rates[2]) return 2;
+  return 1;
+}
+function pickMonster(rare){
+  var cands = MONSTERS.filter(function(m){ return m.rare === rare; });
+  var weights = cands.map(function(m){ return state.owned[m.id] ? 1 : 2.6; });
+  var total = weights.reduce(function(a,b){ return a + b; }, 0);
+  var roll = Math.random() * total;
+  for (var i = 0; i < cands.length; i++){
+    roll -= weights[i];
+    if (roll <= 0) return cands[i];
+  }
+  return cands[cands.length - 1];
+}
+var summoning = false;
+document.getElementById("summonBtn").addEventListener("click", function(){
+  if (summoning) return;
+  var amount = currentAmount();
+  if (state.money < amount.yen){ toast("お金が足りません"); return; }
+  summoning = true;
+  state.money -= amount.yen;
+  renderHud(); renderAmounts();
+  sfx("coin");
+  var wrap = document.getElementById("shrineWrap");
+  var coin = document.getElementById("coinFly");
+  wrap.classList.remove("shaking"); coin.classList.remove("fly");
+  void wrap.offsetWidth;
+  if (!reduced){ wrap.classList.add("shaking"); coin.classList.add("fly"); }
+  var resultEl = document.getElementById("summonResult");
+  resultEl.classList.remove("show"); resultEl.innerHTML = "";
+  setTimeout(function(){
+    var rare = pickRarity(amount.rates);
+    if (state.summonCount === 0 && rare < 2) rare = 2; /* 初回はR以上確定 */
+    state.summonCount++;
+    var mon = pickMonster(rare);
+    var isNew = !state.owned[mon.id];
+    var refund = 0;
+    if (isNew){
+      state.owned[mon.id] = { lv: 1, count: 1, exp: 0 };
+      if (state.party.length < 4) state.party.push(mon.id);
+    } else {
+      var o = state.owned[mon.id];
+      o.count++;
+      if (o.lv < 10){ o.lv++; o.exp = 0; }
+      else { refund = Math.floor(amount.yen / 2); state.money += refund; }
+    }
+    var lv = state.owned[mon.id].lv;
+    var tag = isNew ? "<span class=\"new-tag\">NEW!</span>"
+      : (refund > 0 ? "<span class=\"lvup-tag\">Lv.MAX お賽銭返し +" + refund + "円</span>"
+                    : "<span class=\"lvup-tag\">Lv." + lv + " にアップ！</span>");
+    var banner = mon.rare === 4 ? "★ UR GET!! ★" : mon.rare === 3 ? "★ SR GET! ★" : "★ 仲間になった！ ★";
+    resultEl.innerHTML =
+      "<p class=\"get-banner" + (mon.rare === 4 ? " ur" : "") + "\">" + banner + "</p>" +
+      monCardHTML(mon, lv, tag) +
+      "<div class=\"actions\">" +
+      "<button class=\"sub-btn\" id=\"summonAgainBtn\" type=\"button\">もう一度召喚</button>" +
+      "<button class=\"sub-btn primary\" id=\"summonToPartyBtn\" type=\"button\">編成を見る ▶</button></div>";
+    mountStage(resultEl, mon, mon.rare >= 3);
+    resultEl.classList.add("show");
+    sfx(mon.rare >= 3 ? "rare" : "summon");
+    document.getElementById("summonAgainBtn").addEventListener("click", function(){
+      resultEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      document.getElementById("summonBtn").click();
+    });
+    document.getElementById("summonToPartyBtn").addEventListener("click", function(){ sfx("click"); switchTab("party"); });
+    /* 払える額が変わったら選択を寄せる */
+    if (state.money < state.selectedAmount){
+      var affordable = AMOUNTS.filter(function(a){ return a.yen <= state.money; });
+      if (affordable.length) state.selectedAmount = affordable[affordable.length - 1].yen;
+    }
+    renderHud(); renderAmounts();
+    summoning = false;
+    autoSave(); /* 召喚の途中は保存しないので、仲間が決まってから保存する */
+    resultEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+  }, reduced ? 60 : 780);
+});
+document.getElementById("rescueBtn").addEventListener("click", function(){
+  state.money += 10;
+  sfx("coin");
+  toast("お礼に10円もらいました");
+  if (state.selectedAmount > state.money) state.selectedAmount = 10;
+  renderHud(); renderAmounts();
+});
+
+/* ================= 編成 ================= */
+function renderParty(){
+  var slots = document.getElementById("partySlots");
+  slots.innerHTML = "";
+  for (var i = 0; i < 4; i++){
+    var slot = document.createElement("div");
+    var id = state.party[i];
+    if (id){
+      var mon = MON_BY_ID[id];
+      slot.className = "slot filled";
+      slot.appendChild(pixelCanvas(mon.map));
+      var nm = document.createElement("div"); nm.className = "slot-name"; nm.textContent = mon.name;
+      var lv = document.createElement("div"); lv.className = "slot-lv";
+      lv.textContent = RARITY_NAME[mon.rare] + " Lv." + state.owned[id].lv;
+      var pw = document.createElement("div"); pw.className = "slot-power";
+      pw.textContent = "パワー " + powerOf(mon, state.owned[id].lv);
+      slot.appendChild(nm); slot.appendChild(lv); slot.appendChild(pw);
+    } else {
+      slot.className = "slot";
+      slot.innerHTML = "<div class=\"slot-empty\">＋</div><div class=\"slot-name\">空き</div>";
+    }
+    slots.appendChild(slot);
+  }
+  var p = partyPower();
+  document.getElementById("powerBanner").innerHTML =
+    "<div class=\"p-label\">冒険パワー</div>" +
+    "<div class=\"p-value\">" + p + "<small> POWER</small></div>" +
+    "<div class=\"p-rank\">" + powerRank(p) + "</div>" +
+    "<div class=\"p-guide\">目安：序盤の敵 約" + stageRec(1) + "／中盤 約" + stageRec(2) + "／終盤 約" + stageRec(3) +
+    "／ボス " + bossStats("kotatsu").rec + "〜" + bossStats("sennen").rec + "（ランダム）<br />" +
+    "レア度・レベルが高い4匹ほど、パワーは大きくなります。</div>";
+  var area = document.getElementById("ownedArea");
+  area.innerHTML = "";
+  var ids = Object.keys(state.owned);
+  if (!ids.length){
+    area.innerHTML = "<p class=\"empty-note\">まだ仲間がいません。<br />「召喚」タブで賽銭を投げてみましょう。</p>";
+    return;
+  }
+  if (runActive()){
+    var note = document.createElement("p");
+    note.className = "empty-note";
+    note.textContent = "冒険中は編成を変更できません。";
+    area.appendChild(note);
+  }
+  var grid = document.createElement("div");
+  grid.className = "owned-grid";
+  ids.sort(function(a,b){
+    var ma = MON_BY_ID[a], mb = MON_BY_ID[b];
+    if (mb.rare !== ma.rare) return mb.rare - ma.rare;
+    return state.owned[b].lv - state.owned[a].lv;
+  }).forEach(function(id){
+    var mon = MON_BY_ID[id], o = state.owned[id], st = statsOf(mon, o.lv);
+    var card = document.createElement("button");
+    card.type = "button";
+    card.className = "owned-card" + (state.party.indexOf(id) >= 0 ? " selected" : "");
+    card.setAttribute("aria-pressed", state.party.indexOf(id) >= 0 ? "true" : "false");
+    card.setAttribute("aria-label", mon.name + (state.party.indexOf(id) >= 0 ? "を編成から外す" : "を編成に入れる"));
+    card.disabled = runActive();
+    var rare = document.createElement("span");
+    rare.className = "o-rare r-" + RARITY_NAME[mon.rare].toLowerCase();
+    rare.textContent = RARITY_NAME[mon.rare] + " " + RARITY_STAR[mon.rare];
+    card.appendChild(rare);
+    var check = document.createElement("span"); check.className = "o-check"; check.textContent = "✓";
+    card.appendChild(check);
+    card.appendChild(pixelCanvas(mon.map));
+    var info = document.createElement("div");
+    var expPct = o.lv >= 10 ? 100 : Math.min(100, Math.round((o.exp || 0) / expNeed(o.lv) * 100));
+    info.innerHTML = "<div class=\"o-name\">" + esc(mon.name) + "</div>" +
+      "<div class=\"o-meta\">Lv." + o.lv + "（" + o.count + "体）・" + esc(mon.skill.name) + "</div>" +
+      "<div class=\"o-stats\">HP " + st.hp + "　こうげき " + st.atk + "　パワー " + powerOf(mon, o.lv) + "</div>" +
+      "<div class=\"exp-bar\"><i style=\"width:" + expPct + "%\"></i></div>" +
+      "<div class=\"o-exp\">" + (o.lv >= 10 ? "経験値 MAX" : "経験値 " + (o.exp || 0) + " / " + expNeed(o.lv)) + "</div>";
+    card.appendChild(info);
+    card.addEventListener("click", function(){
+      var idx = state.party.indexOf(id);
+      if (idx >= 0){ state.party.splice(idx, 1); sfx("click"); }
+      else if (state.party.length >= 4){ toast("編成は4匹までです"); return; }
+      else { state.party.push(id); sfx("click"); }
+      renderHud(); renderParty();
+    });
+    grid.appendChild(card);
+  });
+  area.appendChild(grid);
+}
+document.getElementById("autoPartyBtn").addEventListener("click", function(){
+  if (runActive()){ toast("冒険中は編成を変更できません"); return; }
+  var ids = Object.keys(state.owned);
+  ids.sort(function(a,b){
+    return powerOf(MON_BY_ID[b], state.owned[b].lv) - powerOf(MON_BY_ID[a], state.owned[a].lv);
+  });
+  state.party = ids.slice(0, 4);
+  sfx("click"); renderHud(); renderParty();
+  toast(state.party.length ? "強い順に編成しました" : "まだ仲間がいません");
+});
+document.getElementById("rarePartyBtn").addEventListener("click", function(){
+  if (runActive()){ toast("冒険中は編成を変更できません"); return; }
+  var ids = Object.keys(state.owned);
+  ids.sort(function(a,b){
+    var ma = MON_BY_ID[a], mb = MON_BY_ID[b];
+    if (mb.rare !== ma.rare) return mb.rare - ma.rare;
+    return powerOf(mb, state.owned[b].lv) - powerOf(ma, state.owned[a].lv);
+  });
+  state.party = ids.slice(0, 4);
+  sfx("click"); renderHud(); renderParty();
+  toast(state.party.length ? "レア度順に編成しました" : "まだ仲間がいません");
+});
+document.getElementById("clearPartyBtn").addEventListener("click", function(){
+  if (runActive()){ toast("冒険中は編成を変更できません"); return; }
+  state.party = []; sfx("click"); renderHud(); renderParty();
+});
+document.getElementById("goAdvBtn").addEventListener("click", function(){ sfx("click"); switchTab("adv"); });
+
+/* ================= 図鑑 ================= */
+function renderZukan(){
+  var grid = document.getElementById("zukanGrid");
+  grid.innerHTML = "";
+  MONSTERS.forEach(function(mon, i){
+    var o = state.owned[mon.id];
+    var item = document.createElement("button");
+    item.type = "button";
+    item.className = "zukan-item" + (o ? " unlocked" : "");
+    item.setAttribute("aria-label", o ? mon.name + "の詳細を見る" : "No." + (i+1) + " まだ出会っていません");
+    var no = document.createElement("span"); no.className = "z-no";
+    no.textContent = "No." + ("0" + (i + 1)).slice(-2);
+    var rare = document.createElement("span");
+    rare.className = "z-rare r-" + RARITY_NAME[mon.rare].toLowerCase();
+    rare.textContent = RARITY_NAME[mon.rare];
+    item.appendChild(no); item.appendChild(rare);
+    item.appendChild(o ? pixelCanvas(mon.map) : silhouetteCanvas(mon.map));
+    var nm = document.createElement("span"); nm.className = "z-name";
+    nm.textContent = o ? mon.name : "？？？";
+    item.appendChild(nm);
+    if (o){
+      var lv = document.createElement("span"); lv.className = "z-lv";
+      lv.textContent = "Lv." + o.lv + "・" + o.count + "体";
+      item.appendChild(lv);
+    }
+    item.addEventListener("click", function(){
+      sfx("click");
+      showMonsterPop(mon, o);
+    });
+    grid.appendChild(item);
+  });
+  document.getElementById("completeMsg").classList.toggle("show", ownedCount() === MONSTERS.length);
+  renderEnemyZukan();
+}
+/* 図鑑タップ：縁起モンのポップアップ */
+function showMonsterPop(mon, o){
+  if (o){
+    var body = showPop(monCardHTML(mon, o.lv, ""));
+    mountStage(body, mon, false);
+    return;
+  }
+  var locked = showPop("<div class=\"mon-card\">" +
+    "<div><span class=\"rarity-tag r" + mon.rare + "\">" + RARITY_NAME[mon.rare] + " " + RARITY_STAR[mon.rare] + "</span></div>" +
+    "<div class=\"stage\" data-locked-stage=\"1\"></div>" +
+    "<h3 class=\"mon-name\">？？？？</h3>" +
+    "<p class=\"mon-motif\">？？？？</p>" +
+    "<div class=\"skill-box\"><b>とくぎ「？？？？」</b><br />まだ出会っていません。</div>" +
+    "<p class=\"mon-flavor\">賽銭を投げて、仲間にしよう。</p></div>");
+  locked.querySelector("[data-locked-stage]").appendChild(silhouetteCanvas(mon.map));
+}
+/* 敵図鑑：通常敵・ボス・レア敵お年玉（隠しボスのりゅべるドラゴンも、ほかの敵と同じく出会ってから公開） */
+function enemyZukanEntries(){
+  var entries = [];
+  Object.keys(ENEMIES).forEach(function(key){
+    var e = ENEMIES[key], st = enemyStats(key);
+    entries.push({ key:key, kind:"enemy", kindLabel:"敵", name:e.name, map:e.map, sub:e.sub, flavor:e.flavor,
+      rec: st.rec,
+      detail: "出現：ステージ" + e.tier + "　報酬目安 " + st.reward + "円前後" });
+  });
+  Object.keys(BOSSES).forEach(function(key){
+    var b = BOSSES[key], bs = bossStats(key);
+    entries.push({ key:"boss:" + key, kind:"boss", kindLabel:b.hidden ? "隠し" : "ボス", hidden:!!b.hidden,
+      name:b.name, map:b.map, sub:b.sub, flavor:b.flavor,
+      rec:bs.rec, palette:b.palette,
+      detail: "HP " + bs.hp + "　こうげき " + bs.atk + "　討伐報酬 " + bs.reward + "円〜" });
+  });
+  entries.push({ key:"otoshidama", kind:"rare", kindLabel:"レア", name:OTOSHIDAMA.name, map:OTOSHIDAMA.map,
+    sub:OTOSHIDAMA.sub, flavor:OTOSHIDAMA.flavor,
+    rec: otoshidamaRec(1) + "〜" + otoshidamaRec(3),
+    detail: "道中でまれに出現　倒せば350〜950円　4ターンで逃げる" });
+  return entries;
+}
+function renderEnemyZukan(){
+  var entries = enemyZukanEntries();
+  var seenCount = entries.filter(function(e){ return state.seenEnemies[e.key]; }).length;
+  document.getElementById("enemyZukanCount").textContent = seenCount + " / " + entries.length;
+  var grid = document.getElementById("enemyZukanGrid");
+  grid.innerHTML = "";
+  entries.forEach(function(entry, i){
+    var rec = state.seenEnemies[entry.key];
+    var revealed = !!rec; /* 隠しボスもほかの敵と同じく、出会ってから公開 */
+    var item = document.createElement("button");
+    item.type = "button";
+    item.className = "zukan-item" + (revealed ? " unlocked" : "");
+    item.setAttribute("aria-label", revealed ? entry.name + "の詳細を見る" : "敵No." + (i + 1) + " まだ出会っていません");
+    var no = document.createElement("span"); no.className = "z-no";
+    no.textContent = "敵No." + ("0" + (i + 1)).slice(-2);
+    var kind = document.createElement("span");
+    kind.className = "z-kind" + (revealed && entry.hidden ? " hidden" : entry.kind !== "enemy" ? " " + entry.kind : "");
+    kind.textContent = revealed ? entry.kindLabel : (entry.kind === "boss" ? "ボス" : entry.kindLabel);
+    item.appendChild(no); item.appendChild(kind);
+    item.appendChild(revealed ? pixelCanvas(entry.map, entry.palette || null) : silhouetteCanvas(entry.map));
+    var nm = document.createElement("span"); nm.className = "z-name";
+    nm.textContent = revealed ? entry.name : "？？？";
+    item.appendChild(nm);
+    if (revealed){
+      var lv = document.createElement("span"); lv.className = "z-lv";
+      lv.textContent = "推奨 " + entry.rec + (rec && rec.defeated ? "・討伐×" + rec.defeated : "");
+      item.appendChild(lv);
+    }
+    item.addEventListener("click", function(){
+      sfx("click");
+      showEnemyPop(entry, rec);
+    });
+    grid.appendChild(item);
+  });
+}
+
+/* 図鑑タップ：敵・ボスのポップアップ */
+function showEnemyPop(entry, rec){
+  var revealed = !!rec; /* 隠しボスもほかの敵と同じく、出会ってから公開 */
+  var tag = revealed && entry.hidden ? "★ 隠しボス ★" : entry.kind === "boss" ? "ボス" : entry.kind === "rare" ? "★ レアな敵 ★" : "敵";
+  var body = showPop("<div class=\"enemy-card" + (entry.kind !== "enemy" ? " " + entry.kind : "") + "\">" +
+    "<div><span class=\"rarity-tag" + (entry.kind === "rare" ? " r4" : entry.kind === "boss" ? " r2" : "") + "\">" + tag + "</span></div>" +
+    "<div class=\"stage\" data-enemy-stage=\"1\" style=\"position:relative;margin:12px auto 0;width:min(128px,40vw);aspect-ratio:1;display:grid;place-items:center;border:3px solid var(--pink-l);border-radius:14px;background:repeating-conic-gradient(#fff5f6 0 25%,#ffe5ec 0 50%) 0 0/28px 28px\"></div>" +
+    "<h3 class=\"mon-name\">" + esc(revealed ? entry.name : "？？？？") + "</h3>" +
+    "<p class=\"mon-motif\">" + esc(revealed ? entry.sub : "？？？？") + "</p>" +
+    "<div class=\"stat-row\"><span class=\"stat-chip\">推奨パワー <b>" + (revealed ? entry.rec : "？？？？") + "</b></span></div>" +
+    (revealed
+      ? "<div class=\"skill-box\">" + esc(entry.detail) + "<br />" +
+          (rec ? "出会った回数 " + rec.seen + "回／倒した回数 " + rec.defeated + "回" : "まだ出会っていません。") + "</div>" +
+        "<p class=\"mon-flavor\">" + esc(entry.flavor) + "</p>"
+      : "<div class=\"skill-box\">まだ出会っていません。</div>" +
+        "<p class=\"mon-flavor\">冒険で探してみよう。</p>") +
+    "</div>");
+  var cv = revealed ? pixelCanvas(entry.map, entry.palette || null) : silhouetteCanvas(entry.map);
+  cv.style.width = "86%"; cv.style.height = "86%";
+  body.querySelector("[data-enemy-stage]").appendChild(cv);
+}
+
+/* ================= 冒険 ================= */
+function runActive(){ return !!(state.run && !state.run.ended); }
+function routeHTML(currentIdx, ended){
+  var html = "<div class=\"route\" aria-label=\"冒険の進行\">";
+  STAGES.forEach(function(st, i){
+    if (i > 0) html += "<span class=\"link" + (ended || i <= currentIdx ? " done" : "") + "\"></span>";
+    var cls = "node" + (st.type === "boss" ? " boss" : "");
+    if (ended || i < currentIdx) cls += " done";
+    else if (i === currentIdx) cls += " now";
+    var label = (ended || i < currentIdx) ? "✓" : st.label;
+    html += "<span class=\"" + cls + "\">" + label + "</span>";
+  });
+  return html + "</div>";
+}
+/* 冒険中、縁起モンをタップすると とくぎ を表示する */
+function showSkillPop(member){
+  var mon = MON_BY_ID[member.id];
+  var lv = state.owned[member.id].lv;
+  var note = "";
+  if (state.run && !state.run.ended){
+    note = state.run.cooldown > 0
+      ? "とくぎは全員いっしょに発動します。あと" + state.run.cooldown + "ターンで使えます。"
+      : "とくぎは全員いっしょに発動します。今すぐ使えます！";
+  }
+  var body = showPop(
+    "<div><span class=\"rarity-tag r" + mon.rare + "\">" + RARITY_NAME[mon.rare] + "</span></div>" +
+    "<div class=\"stage\" data-skill-stage=\"1\"></div>" +
+    "<h3 class=\"mon-name\">" + esc(mon.name) + "</h3>" +
+    "<p class=\"mon-motif\">" + esc(mon.motif) + "・Lv." + lv + "</p>" +
+    "<div class=\"stat-row\"><span class=\"stat-chip\">HP <b>" + Math.max(0, Math.ceil(member.hp)) + " / " + member.max + "</b></span>" +
+    "<span class=\"stat-chip\">攻撃 <b>" + member.atk + "</b></span></div>" +
+    "<div class=\"skill-box\"><b>とくぎ「" + esc(mon.skill.name) + "」</b><br />" + esc(mon.skill.desc) + "</div>" +
+    (note ? "<p class=\"skill-note\">" + esc(note) + "</p>" : ""));
+  var cv = pixelCanvas(mon.map);
+  body.querySelector("[data-skill-stage]").appendChild(cv);
+}
+function bindSkillTap(card, member){
+  card.addEventListener("click", function(){
+    sfx("click");
+    showSkillPop(member);
+  });
+  card.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  card.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      sfx("click");
+      showSkillPop(member);
+    }
+  });
+}
+function memberCard(member){
+  var mon = MON_BY_ID[member.id];
+  var card = document.createElement("div");
+  card.className = "adv-member" + (member.hp <= 0 ? " dead" : "") +
+    (state.run && state.run.hitIdx === member.idx ? " hit" : "");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", mon.name + "をタップすると、とくぎ「" + mon.skill.name + "」が見られます");
+  card.title = "タップでとくぎ表示";
+  card.appendChild(pixelCanvas(mon.map));
+  var info = document.createElement("div");
+  var pct = Math.max(0, Math.round(member.hp / member.max * 100));
+  info.innerHTML = "<div class=\"m-name\">" + esc(mon.name) + "</div>" +
+    "<div class=\"m-lv\">" + RARITY_NAME[mon.rare] + " Lv." + state.owned[member.id].lv + "</div>" +
+    "<div class=\"hp-bar\"><i style=\"width:" + pct + "%\"></i></div>" +
+    "<div class=\"hp-num\">HP " + Math.max(0, Math.ceil(member.hp)) + " / " + member.max + "・Lv." + state.owned[member.id].lv + "</div>";
+  card.appendChild(info);
+  bindSkillTap(card, member);
+  return card;
+}
+function partyPreviewMembers(){
+  return state.party.map(function(id, i){
+    var st = statsOf(MON_BY_ID[id], state.owned[id].lv);
+    return { id:id, idx:i, hp:st.hp, max:st.hp, atk:st.atk };
+  });
+}
+function renderAdventure(){
+  autoSave(); /* 冒険の進行（HP・お金・経験値・図鑑など）もここで自動セーブ */
+  updateBgm();
+  renderAutoToggle();
+  var area = document.getElementById("advArea");
+  var right = document.getElementById("advRight");
+  area.innerHTML = "";
+  if (!state.run){
+    right.textContent = "全7ステージ";
+    var bossRows = Object.keys(BOSSES).map(function(key){
+      var b = BOSSES[key];
+      if (b.hidden){
+        return "<div><span>？？？？</span><span class=\"bt-rec\">推奨 ？？？？</span><b>？？？？円〜</b></div>";
+      }
+      var bs = bossStats(key);
+      return "<div><span>" + esc(b.name) + "</span><span class=\"bt-rec\">推奨 " + bs.rec + "</span><b>" + bs.reward + "円〜</b></div>";
+    }).join("");
+    var head = document.createElement("div");
+    head.innerHTML =
+      "<h2>ボスを倒せ（ランダム出現）</h2>" +
+      "<p class=\"desc\">バトルとイベントを進んで、ボスをたおしましょう。<br />ボスは冒険のたびにランダムで変わります。途中で倒れても集めたお金は持ち帰れます。</p>" +
+      routeHTML(-1, false) +
+      "<div class=\"boss-table\" aria-label=\"ボスの推奨パワーと報酬\">" + bossRows + "</div>";
+    area.appendChild(head);
+    if (state.party.length){
+      var partyEl = document.createElement("div");
+      partyEl.className = "adv-party";
+      partyPreviewMembers().forEach(function(m){ partyEl.appendChild(memberCard(m)); });
+      area.appendChild(partyEl);
+      var info = document.createElement("div");
+      info.className = "run-info";
+      info.innerHTML = "<span class=\"run-chip\">編成 <b>" + state.party.length + "匹</b></span>" +
+        "<span class=\"run-chip\">冒険パワー <b>" + partyPower() + "</b></span>" +
+        "<span class=\"run-chip\">" + powerRank(partyPower()) + "</span>";
+      area.appendChild(info);
+      var startBtn = document.createElement("button");
+      startBtn.type = "button"; startBtn.className = "big-btn";
+      startBtn.textContent = "冒険に出発する！";
+      startBtn.addEventListener("click", function(){ startRun(); });
+      area.appendChild(startBtn);
+      /* 図鑑埋め用：10000円払うと、最後のボスを選べる */
+      var canPay = state.money >= BOSS_SELECT_COST;
+      var selectBox = document.createElement("div");
+      selectBox.className = "boss-select";
+      selectBox.innerHTML = "<h3>" + BOSS_SELECT_COST + "円でボスを選ぶ</h3>" +
+        "<p>図鑑埋め用。出発時に" + BOSS_SELECT_COST + "円を払うと、選んだボスが最後に必ず現れます。" +
+        (canPay ? "" : "<br />あと" + (BOSS_SELECT_COST - state.money) + "円必要です（所持金 " + state.money + "円）。") + "</p>";
+      var selectGrid = document.createElement("div");
+      selectGrid.className = "boss-select-grid";
+      Object.keys(BOSSES).forEach(function(key){
+        var b = BOSSES[key], bs = bossStats(key);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "boss-select-btn" + (b.hidden ? " hidden-boss" : "");
+        btn.disabled = !canPay;
+        btn.innerHTML = esc(b.hidden ? "？？？？" : b.name) +
+          "<small>" + (b.hidden ? "推奨 ？？？？・報酬 ？？？？円〜" : "推奨 " + bs.rec + "・報酬 " + bs.reward + "円〜") + "</small>";
+        btn.setAttribute("aria-label", (b.hidden ? "隠しボス" : b.name) + "を" + BOSS_SELECT_COST + "円で選んで出発する");
+        btn.addEventListener("click", function(){ startRun(key); });
+        selectGrid.appendChild(btn);
+      });
+      selectBox.appendChild(selectGrid);
+      area.appendChild(selectBox);
+    } else {
+      var empty = document.createElement("p");
+      empty.className = "empty-note";
+      empty.innerHTML = Object.keys(state.owned).length
+        ? "編成が空です。「編成」タブで仲間を選びましょう。"
+        : "まだ仲間がいません。まずは「召喚」タブで賽銭を投げましょう。";
+      area.appendChild(empty);
+      var goBtn = document.createElement("button");
+      goBtn.type = "button"; goBtn.className = "big-btn";
+      goBtn.textContent = Object.keys(state.owned).length ? "編成へ行く ▶" : "召喚へ行く ▶";
+      goBtn.addEventListener("click", function(){ switchTab(Object.keys(state.owned).length ? "party" : "summon"); });
+      area.appendChild(goBtn);
+    }
+    scheduleAuto();
+    return;
+  }
+
+  var run = state.run;
+  right.textContent = run.ended ? "冒険終了" : "ステージ " + (run.stageIdx + 1) + " / 7";
+  var top = document.createElement("div");
+  top.innerHTML = routeHTML(run.stageIdx, run.ended && run.victory);
+  area.appendChild(top);
+
+  if (run.ended){
+    var end = document.createElement("div");
+    var banner = run.victory ? "★ ボス討伐！ ★" : run.retreat ? "無事に帰ってきた" : "全滅してしまった…";
+    var msg = run.victory
+      ? "「" + esc(run.bossName || "ボス") + "」を倒しました！<br />お正月は、みんなのものになりました！"
+      : run.retreat
+        ? "集めたお金を持って、神社へ帰ってきました。"
+        : "でも大丈夫。集めたお金は、ちゃんと持ち帰れました。";
+    end.innerHTML = "<p class=\"end-banner" + (run.victory ? " win" : "") + "\">" + banner + "</p>" +
+      "<p class=\"desc\" style=\"text-align:center\">" + msg + "</p>" +
+      "<div class=\"reward-box\">持ち帰ったお金<div class=\"reward-amount\">" + run.earned + "円</div>" +
+      "おさいふは <b>" + state.money + "円</b> になりました</div>";
+    area.appendChild(end);
+    var partyEl2 = document.createElement("div");
+    partyEl2.className = "adv-party";
+    run.members.forEach(function(m){ partyEl2.appendChild(memberCard(m)); });
+    area.appendChild(partyEl2);
+    area.appendChild(logEl(run));
+    var actions = document.createElement("div");
+    actions.className = "actions";
+    actions.innerHTML =
+      "<button class=\"sub-btn primary\" id=\"endSummonBtn\" type=\"button\">召喚して強くなる</button>" +
+      "<button class=\"sub-btn\" id=\"endAgainBtn\" type=\"button\">もう一度冒険</button>" +
+      "<button class=\"sub-btn\" id=\"endStartBtn\" type=\"button\">ボスを選んで再挑戦</button>" +
+      "<button class=\"sub-btn\" id=\"endPartyBtn\" type=\"button\">編成を変える</button>";
+    area.appendChild(actions);
+    document.getElementById("endSummonBtn").addEventListener("click", function(){ state.run = null; switchTab("summon"); });
+    document.getElementById("endPartyBtn").addEventListener("click", function(){ state.run = null; switchTab("party"); });
+    document.getElementById("endAgainBtn").addEventListener("click", function(){ state.run = null; startRun(); });
+    document.getElementById("endStartBtn").addEventListener("click", function(){ state.run = null; renderAdventure(); });
+    scrollLog();
+    scheduleAuto();
+    return;
+  }
+
+  /* 敵 / イベント表示 */
+  var stageEl = document.createElement("div");
+  if (run.phase === "event" || (run.phase === "between" && run.lastWasEvent)){
+    stageEl.className = "enemy-stage event-stage";
+    stageEl.appendChild(pixelCanvas(run.event.map));
+    var evInfo = document.createElement("div");
+    evInfo.innerHTML = "<p class=\"e-name\">" + esc(run.event.title) + "</p>" +
+      "<p class=\"e-sub\">" + esc(run.event.text) + "</p>";
+    stageEl.appendChild(evInfo);
+  } else if (run.enemy){
+    stageEl.className = "enemy-stage" + (run.enemy.isRare ? " rare-stage" : "") + (run.anim ? " " + run.anim : "");
+    stageEl.appendChild(pixelCanvas(run.enemy.map, run.enemy.palette || null, run.enemy.isBoss ? "boss-canvas" : ""));
+    var eInfo = document.createElement("div");
+    var pct = Math.max(0, Math.round(run.enemy.hp / run.enemy.max * 100));
+    var rareNote = run.enemy.isRare
+      ? "<div class=\"rec-line\"><span class=\"rec\">推奨パワー " + run.enemy.rec + "</span> ／ あなた " + partyPower() +
+        "　倒せば " + run.enemy.reward + "円！ あと" + run.enemy.turnsLeft + "ターンで逃げる</div>"
+      : "<div class=\"rec-line\">" + verdictHTML(run.enemy.rec) + "</div>";
+    eInfo.innerHTML = "<p class=\"e-name\">" + (run.enemy.isRare ? "★ " : "") + esc(run.enemy.name) + (run.enemy.isRare ? " ★" : "") + "</p>" +
+      "<p class=\"e-sub\">" + esc(run.enemy.sub) + "</p>" + rareNote +
+      "<div class=\"enemy-hp\"><div class=\"hp-bar\"><i style=\"width:" + pct + "%\"></i></div>" +
+      "<div class=\"hp-num\">HP " + Math.max(0, Math.ceil(run.enemy.hp)) + " / " + run.enemy.max + "</div></div>";
+    stageEl.appendChild(eInfo);
+  }
+  area.appendChild(stageEl);
+
+  var partyEl3 = document.createElement("div");
+  partyEl3.className = "adv-party";
+  run.members.forEach(function(m){ partyEl3.appendChild(memberCard(m)); });
+  area.appendChild(partyEl3);
+
+  var chips = document.createElement("div");
+  chips.className = "run-info";
+  chips.innerHTML = "<span class=\"run-chip\">パワー <b>" + partyPower() + "</b></span>" +
+    "<span class=\"run-chip\">持ち帰り予定 <b>" + run.earned + "円</b></span>" +
+    (run.shield > 0 ? "<span class=\"run-chip\">盾 <b>" + Math.ceil(run.shield) + "</b></span>" : "") +
+    (run.atkMul > 1 ? "<span class=\"run-chip\">攻撃力 <b>×" + run.atkMul.toFixed(2) + "</b></span>" : "");
+  area.appendChild(chips);
+  area.appendChild(logEl(run));
+
+  if (run.phase === "battle"){
+    var cmds = document.createElement("div");
+    cmds.className = "commands";
+    cmds.innerHTML =
+      "<button class=\"cmd-btn primary\" id=\"cmdAttack\" type=\"button\">たたかう<small>全員で攻撃</small></button>" +
+      "<button class=\"cmd-btn\" id=\"cmdSkill\" type=\"button\">とくぎ<small>" +
+        (run.cooldown > 0 ? "あと" + run.cooldown + "ターン" : "全員のとくぎ発動！") + "</small></button>" +
+      "<button class=\"cmd-btn\" id=\"cmdGuard\" type=\"button\">まもる<small>回復＋ダメージ半減</small></button>";
+    area.appendChild(cmds);
+    document.getElementById("cmdAttack").disabled = run.busy || logBusy(run);
+    document.getElementById("cmdSkill").disabled = run.busy || logBusy(run) || run.cooldown > 0;
+    document.getElementById("cmdGuard").disabled = run.busy || logBusy(run);
+    document.getElementById("cmdAttack").addEventListener("click", function(){ doCommand("attack"); });
+    document.getElementById("cmdSkill").addEventListener("click", function(){ doCommand("skill"); });
+    document.getElementById("cmdGuard").addEventListener("click", function(){ doCommand("guard"); });
+  } else if (run.phase === "event"){
+    var list = document.createElement("div");
+    list.className = "choice-list";
+    run.event.choices.forEach(function(choice, ci){
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "choice-btn";
+      btn.innerHTML = esc(choice.label) + "<small>" + esc(choice.sub) + "</small>";
+      btn.disabled = run.busy || logBusy(run);
+      btn.addEventListener("click", function(){ chooseEvent(ci); });
+      list.appendChild(btn);
+    });
+    area.appendChild(list);
+  } else if (run.phase === "between"){
+    var nextBtn = document.createElement("button");
+    nextBtn.type = "button"; nextBtn.className = "big-btn";
+    nextBtn.textContent = run.stageIdx >= STAGES.length - 2 ? "ボスの元へ進む ▶" : "次へ進む ▶";
+    nextBtn.disabled = logBusy(run);
+    nextBtn.addEventListener("click", function(){
+      sfx("click");
+      setupStage(run.stageIdx + 1);
+      renderAdventure();
+    });
+    area.appendChild(nextBtn);
+  }
+
+  var retreatRow = document.createElement("div");
+  retreatRow.className = "retreat-row";
+  var retreatBtn = document.createElement("button");
+  retreatBtn.type = "button"; retreatBtn.className = "retreat-btn";
+  retreatBtn.textContent = "お金を持って帰る（冒険を終える）";
+  retreatBtn.disabled = run.busy || logBusy(run);
+  retreatBtn.addEventListener("click", function(){ endRun(false, true); });
+  retreatRow.appendChild(retreatBtn);
+  area.appendChild(retreatRow);
+  scrollLog();
+  scheduleAuto();
+}
+/* ログ送り：同時にたくさん出た時は、1行ずつ自動で送って見せる。
+   1行だけの時はそのまま即表示。送っている間はコマンドを止めて、
+   「次へ」ボタンで手動でも送れる。履歴を開くと最後まで飛ぶ。 */
+function logBusy(run){
+  return !!run && !run.logOpen && run.logShown < run.log.length - 1;
+}
+function ensureLogPlayback(run){
+  if (!run || !run.log.length) return;
+  if (run.logShown == null) run.logShown = -1;
+  if (run.logOpen){
+    if (run.logTimer){ clearTimeout(run.logTimer); run.logTimer = null; }
+    run.logPlaying = false;
+    run.logShown = run.log.length - 1;
+    return;
+  }
+  var unseen = (run.log.length - 1) - run.logShown;
+  if (unseen <= 0){ run.logPlaying = false; return; }
+  if (!run.logPlaying){
+    if (unseen === 1){ run.logShown = run.log.length - 1; return; }
+    run.logShown++; /* まとめて出た分の1行目をすぐ見せる */
+    run.logPlaying = true;
+  }
+  if (run.logTimer) return;
+  var pending = (run.log.length - 1) - run.logShown;
+  var delay = reduced ? 160 : pending >= 6 ? 300 : pending >= 3 ? 380 : 460;
+  if (state.autoPlay && !reduced) delay = Math.round(delay * 0.55); /* 自動中は周回しやすく少し速く */
+  run.logTimer = setTimeout(function(){
+    run.logTimer = null;
+    if (state.run !== run || run.logOpen) return;
+    if (run.logShown < run.log.length - 1){
+      run.logShown++;
+      renderAdventure();
+    } else {
+      run.logPlaying = false;
+    }
+  }, delay);
+}
+function advanceLog(run){
+  if (!logBusy(run)) return;
+  if (run.logTimer){ clearTimeout(run.logTimer); run.logTimer = null; }
+  run.logShown++;
+  renderAdventure();
+}
+function logEl(run){
+  ensureLogPlayback(run);
+  var el = document.createElement("div");
+  el.className = "log" + (run.logOpen ? " open" : "") + (logBusy(run) ? " sending" : "");
+  el.id = "advLog"; el.setAttribute("aria-live", "polite");
+  var text = document.createElement("div");
+  text.className = "log-text";
+  if (run.logOpen){
+    text.innerHTML = run.log.map(function(line){ return "<p>" + line + "</p>"; }).join("");
+  } else {
+    var idx = Math.max(0, Math.min(run.logShown, run.log.length - 1));
+    text.innerHTML = "<p>" + (run.log.length ? run.log[idx] : "") + "</p>";
+    if (logBusy(run)){
+      text.title = "タップで次のログへ";
+      text.addEventListener("click", function(){ advanceLog(run); });
+    }
+  }
+  el.appendChild(text);
+  if (logBusy(run)){
+    var next = document.createElement("button");
+    next.type = "button";
+    next.className = "log-next";
+    next.textContent = "▶ あと" + (run.log.length - 1 - run.logShown);
+    next.setAttribute("aria-label", "次のログを今すぐ表示する");
+    next.addEventListener("click", function(){ advanceLog(run); });
+    el.appendChild(next);
+  }
+  var toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = run.logOpen ? "log-close-bottom" : "log-toggle";
+  toggle.textContent = run.logOpen ? "▼ 履歴を閉じる ▼" : "履歴";
+  toggle.setAttribute("aria-expanded", run.logOpen ? "true" : "false");
+  toggle.setAttribute("aria-label", run.logOpen ? "ログの履歴を閉じる" : "ログの履歴を開く");
+  toggle.addEventListener("click", function(){
+    run.logOpen = !run.logOpen;
+    renderAdventure();
+  });
+  el.appendChild(toggle);
+  return el;
+}
+function scrollLog(){
+  var el = document.querySelector("#advLog .log-text");
+  if (el && state.run && state.run.logOpen) el.scrollTop = el.scrollHeight;
+}
+function addLog(html){ state.run.log.push(html); }
+
+/* ================= 自動で進める（オート） =================
+   ONの間、バトル・イベント・「次へ進む」を自動で選んで進める。
+   ログ送りの途中、履歴やポップアップを開いている間、冒険タブ以外では止まる。
+   冒険が終わったら止まる（もう一度冒険を押せば、ONのまままた自動で進む）。
+   手動でコマンドを押してもよく、そのあとは自動が続きを引き受ける。 */
+var autoTimer = null;
+function renderAutoToggle(){
+  var btn = document.getElementById("autoToggleBtn");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", state.autoPlay ? "true" : "false");
+  btn.setAttribute("aria-label", "自動で戦いやイベントを進める（現在" + (state.autoPlay ? "オン" : "オフ") + "）");
+  btn.innerHTML = "自動 <span class=\"auto-state\">" + (state.autoPlay ? "ON" : "OFF") + "</span>";
+}
+function autoReady(){
+  var run = state.run;
+  return !!(state.autoPlay && run && !run.ended && !run.busy && !logBusy(run) && !run.logOpen &&
+    document.getElementById("detailPop").hidden &&
+    !document.getElementById("panel-adv").hidden && !document.hidden);
+}
+function scheduleAuto(delay){
+  if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if (!autoReady()) return;
+  autoTimer = setTimeout(function(){ autoTimer = null; autoStep(); },
+    delay == null ? 550 : delay);
+}
+function autoPartyRatio(){
+  var run = state.run, hp = 0, max = 0;
+  run.members.forEach(function(m){ hp += Math.max(0, m.hp); max += m.max; });
+  return max > 0 ? hp / max : 1;
+}
+function autoBattleCommand(){
+  var run = state.run, enemy = run.enemy;
+  var alive = aliveMembers();
+  var expected = alive.reduce(function(sum, m){ return sum + m.atk; }, 0) * run.atkMul * 1.02;
+  if (enemy.evade) expected *= (1 - enemy.evade);
+  /* 通常攻撃で倒せそうなら、とくぎは次の敵のために温存する */
+  if (enemy.hp <= expected * 0.85) return "attack";
+  /* お年玉は逃げる前に全力で。まもらない */
+  if (enemy.isRare) return run.cooldown <= 0 ? "skill" : "attack";
+  if (run.cooldown <= 0) return "skill";
+  var ratio = autoPartyRatio();
+  var weakest = Math.min.apply(null, alive.map(function(m){ return m.hp / m.max; }));
+  var bossSpecialTurn = enemy.isBoss && run.turn % 3 === 0;
+  /* HPが危ないとき（特にボスの全体攻撃ターン）は、1回だけまもって回復する */
+  if (run.lastAutoCmd !== "guard" &&
+      (ratio < 0.3 || (bossSpecialTurn && (ratio < 0.45 || weakest < 0.25)))){
+    return "guard";
+  }
+  return "attack";
+}
+function autoEventChoice(){
+  var run = state.run;
+  var ratio = autoPartyRatio(), missing = 1 - ratio;
+  function effectScore(ef){
+    if (!ef) return 0;
+    var score = 0;
+    if (ef.money) score += ef.money;
+    if (ef.heal) score += ef.heal * (40 + missing * 220);
+    if (ef.atkUp) score += ef.atkUp * 260 * (run.atkMul > 1.5 ? 0.6 : 1);
+    if (ef.shield) score += ef.shield * 0.45 * (run.shield > 30 ? 0.3 : 1);
+    if (ef.dmg) score -= ef.dmg * (90 + missing * 80);
+    return score;
+  }
+  var best = 0, bestScore = -Infinity;
+  run.event.choices.forEach(function(choice, ci){
+    var total = choice.outcomes.reduce(function(a, o){ return a + o.w; }, 0) || 1;
+    var score = choice.outcomes.reduce(function(a, o){
+      return a + o.w * effectScore(o.effect);
+    }, 0) / total;
+    if (score > bestScore){ bestScore = score; best = ci; }
+  });
+  return best;
+}
+function autoStep(){
+  if (!autoReady()) return;
+  var run = state.run;
+  if (run.phase === "battle"){
+    var cmd = autoBattleCommand();
+    run.lastAutoCmd = cmd;
+    doCommand(cmd);
+  } else if (run.phase === "event"){
+    chooseEvent(autoEventChoice());
+  } else if (run.phase === "between" && run.stageIdx < STAGES.length - 1){
+    setupStage(run.stageIdx + 1);
+    renderAdventure();
+  }
+}
+document.getElementById("autoToggleBtn").addEventListener("click", function(){
+  state.autoPlay = !state.autoPlay;
+  autoSave();
+  sfx("click");
+  renderAutoToggle();
+  if (state.autoPlay){
+    toast("自動ON：戦いとイベントを自動で進めます");
+    scheduleAuto(450);
+  } else {
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    toast("自動OFF：手動で進められます");
+  }
+});
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden) scheduleAuto(400);
+});
+
+function pickBossKey(){
+  var keys = Object.keys(BOSSES);
+  var total = keys.reduce(function(a,k){ return a + BOSSES[k].weight; }, 0);
+  var roll = Math.random() * total;
+  for (var i = 0; i < keys.length; i++){
+    roll -= BOSSES[keys[i]].weight;
+    if (roll <= 0) return keys[i];
+  }
+  return keys[0];
+}
+function startRun(chosenBossKey){
+  if (!state.party.length){ toast("編成が空です"); switchTab("party"); return; }
+  var chosen = (typeof chosenBossKey === "string" && BOSSES[chosenBossKey]) ? chosenBossKey : null;
+  if (chosen && state.money < BOSS_SELECT_COST){
+    toast("ボスを選ぶには" + BOSS_SELECT_COST + "円必要です");
+    renderAdventure();
+    return;
+  }
+  if (chosen) state.money -= BOSS_SELECT_COST;
+  var bossKey = chosen || pickBossKey();
+  state.run = {
+    stageIdx: 0, earned: 0, members: partyPreviewMembers(),
+    atkMul: 1, shield: 0, cooldown: 0, turn: 1,
+    enemy: null, event: null, phase: "battle", log: [],
+    busy: false, ended: false, victory: false, retreat: false, logOpen: false,
+    logShown: -1, logTimer: null, logPlaying: false, lastAutoCmd: "",
+    anim: "", hitIdx: -1, lastWasEvent: false, usedEvents: [],
+    bossKey: bossKey, bossName: BOSSES[bossKey].name
+  };
+  sfx("summon");
+  renderHud(); renderAmounts();
+  var boss = BOSSES[bossKey];
+  /* スタート時点では隠しボスは伏せる（戦闘中は公開、図鑑は出会ってから公開） */
+  var shownName = boss.hidden ? "？？？？" : esc(boss.name);
+  var shownRec = boss.hidden ? "？？？？" : bossStats(bossKey).rec;
+  if (chosen){
+    addLog(BOSS_SELECT_COST + "円を払って、ボス「" + shownName + "」を選んだ！ 冒険のはじまり！（推奨パワー " + shownRec + "／あなた " + partyPower() + "）");
+  } else {
+    addLog("冒険のはじまり！ 遠くにボス「" + shownName + "」の気配…（推奨パワー " + shownRec + "／あなた " + partyPower() + "）");
+  }
+  setupStage(0);
+  renderAdventure();
+  scrollTabsToTop("adv");
+}
+/* 経験値を配る。レベルアップしたらその場で強くなる */
+function gainExp(amount){
+  var run = state.run;
+  var ups = [];
+  run.members.forEach(function(m){
+    var o = state.owned[m.id];
+    if (!o || o.lv >= 10) return;
+    var gain = m.hp > 0 ? amount : Math.ceil(amount / 2);
+    o.exp = (o.exp || 0) + gain;
+    while (o.lv < 10 && o.exp >= expNeed(o.lv)){
+      o.exp -= expNeed(o.lv);
+      var before = statsOf(MON_BY_ID[m.id], o.lv);
+      o.lv++;
+      var after = statsOf(MON_BY_ID[m.id], o.lv);
+      m.max += after.hp - before.hp;
+      if (m.hp > 0) m.hp += after.hp - before.hp;
+      m.atk = after.atk;
+      ups.push(esc(MON_BY_ID[m.id].name) + " Lv." + o.lv);
+      if (o.lv >= 10) o.exp = 0;
+    }
+  });
+  if (ups.length){
+    addLog("<span class=\"gold-line\">経験値を " + amount + " もらった。★ レベルアップ！ " + ups.join("／") + " ★</span>");
+    sfx("rare");
+  } else if (amount > 0){
+    addLog("<span class=\"good\">経験値を " + amount + " もらった。</span>");
+  }
+}
+function setupStage(idx){
+  var run = state.run;
+  run.stageIdx = idx;
+  run.turn = 1;
+  run.anim = ""; run.hitIdx = -1;
+  var st = STAGES[idx];
+  if (st.type === "event"){
+    var pool = EVENTS.map(function(e, i){ return i; }).filter(function(i){ return run.usedEvents.indexOf(i) < 0; });
+    if (!pool.length) pool = EVENTS.map(function(e, i){ return i; });
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    run.usedEvents.push(pick);
+    run.event = EVENTS[pick];
+    run.phase = "event";
+    run.lastWasEvent = true;
+    addLog("イベント発生！「" + esc(run.event.title) + "」どうする？");
+  } else if (st.type === "boss"){
+    var b = BOSSES[run.bossKey];
+    var bs = bossStats(run.bossKey);
+    run.enemy = {
+      key: "boss:" + run.bossKey,
+      name: b.name, map: b.map,
+      sub: b.sub, palette: b.palette,
+      hp: bs.hp, max: bs.hp, atk: bs.atk,
+      reward: bs.reward,
+      rec: bs.rec,
+      exp: b.exp, special: b.special, aoe: b.aoe, isBoss: true,
+      hidden: !!b.hidden
+    };
+    run.phase = "battle";
+    run.lastWasEvent = false;
+    markEnemy(run.enemy.key, false);
+    addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>⚠ " + (b.hidden ? "隠しボス" : "ボス") + "「" + esc(b.name) + "」が現れた！</span> 推奨パワー " + run.enemy.rec + "／あなた " + partyPower() + "。倒せば " + run.enemy.reward + "円〜！");
+  } else if (Math.random() < RARE_CHANCE){
+    /* レア敵：お年玉 */
+    var rareHp = [0, 110, 185, 275][st.tier];
+    var rareReward = [0, 350, 600, 950][st.tier];
+    run.enemy = {
+      key: "otoshidama", name: OTOSHIDAMA.name, map: OTOSHIDAMA.map, sub: OTOSHIDAMA.sub,
+      hp: rareHp, max: rareHp, atk: 3 + st.tier, reward: rareReward,
+      rec: otoshidamaRec(st.tier), tier: st.tier, exp: 30, isRare: true,
+      evade: OTOSHIDAMA.evade, turnsLeft: OTOSHIDAMA.turns
+    };
+    run.phase = "battle";
+    run.lastWasEvent = false;
+    markEnemy("otoshidama", false);
+    sfx("rare");
+    addLog("<span class=\"gold-line\"><span class=\"tag-rare\">レア</span>★ 金色の「お年玉」が現れた！ ★</span> 推奨パワー " + run.enemy.rec + "／あなた " + partyPower() + "。倒せば " + rareReward + "円！ でも固くてよく避ける。" + OTOSHIDAMA.turns + "ターンで逃げてしまう！");
+  } else {
+    var pool = Object.keys(ENEMIES).filter(function(k){ return ENEMIES[k].tier === st.tier; });
+    var key = pool[Math.floor(Math.random() * pool.length)];
+    var def = ENEMIES[key];
+    var es = enemyStats(key);
+    run.enemy = {
+      key: key, name: def.name, map: def.map, sub: def.sub,
+      hp: es.hp, max: es.hp, atk: es.atk,
+      reward: es.reward,
+      rec: es.rec,
+      exp: st.exp, isBoss: false
+    };
+    run.phase = "battle";
+    run.lastWasEvent = false;
+    markEnemy(key, false);
+    addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>「" + esc(def.name) + "」が現れた！</span> 推奨パワー " + run.enemy.rec + "／あなた " + partyPower() + "。");
+  }
+}
+function aliveMembers(){ return state.run.members.filter(function(m){ return m.hp > 0; }); }
+function randMul(){ return 0.88 + Math.random() * 0.24; }
+function damageEnemy(amount, label, sureHit){
+  var run = state.run;
+  if (run.enemy.evade && !sureHit && Math.random() < run.enemy.evade){
+    addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + label + " しかし「" + esc(run.enemy.name) + "」はひらりとかわした！</span>");
+    return 0;
+  }
+  var dmg = Math.max(1, Math.round(amount));
+  run.enemy.hp -= dmg;
+  addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + label + " <b>" + dmg + "</b> ダメージ！</span>");
+  return dmg;
+}
+function healParty(frac, label){
+  var run = state.run, total = 0;
+  run.members.forEach(function(m){
+    if (m.hp > 0){
+      var heal = Math.min(m.max - m.hp, Math.round(m.max * frac));
+      m.hp += heal; total += heal;
+    }
+  });
+  if (label) addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + label + "（合計 " + total + " 回復）</span>");
+  return total;
+}
+function doCommand(cmd){
+  var run = state.run;
+  if (!run || run.busy || run.phase !== "battle") return;
+  run.busy = true;
+  run.anim = ""; run.hitIdx = -1;
+  var defending = false;
+  var beforeEnemyHp = run.enemy.hp, beforePartyHp = 0, beforeShield = run.shield, beforeEarned = run.earned;
+  run.members.forEach(function(m){ beforePartyHp += Math.max(0, m.hp); });
+  var critAny = false;
+
+  if (cmd === "attack"){
+    aliveMembers().forEach(function(m){
+      if (run.enemy.hp <= 0) return;
+      var mon = MON_BY_ID[m.id];
+      var crit = Math.random() < 0.1;
+      if (crit) critAny = true;
+      damageEnemy(m.atk * run.atkMul * randMul() * (crit ? 1.6 : 1),
+        esc(mon.name) + "の攻撃！" + (crit ? " 会心の一撃！" : ""));
+    });
+    addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>みんなの攻撃！" + (critAny ? " 会心も出た！" : "") +
+      "「" + esc(run.enemy.name) + "」に合計 <b>" + Math.max(0, Math.round(beforeEnemyHp - run.enemy.hp)) + "</b> ダメージ！</span>");
+    sfx("hit");
+  } else if (cmd === "guard"){
+    defending = true;
+    healParty(0.12, "みんなで守りを固めた。HPが回復した。");
+    sfx("heal");
+  } else if (cmd === "skill"){
+    run.cooldown = 3;
+    aliveMembers().forEach(function(m){
+      var mon = MON_BY_ID[m.id], sk = mon.skill, lv = state.owned[m.id].lv;
+      if (sk.type === "power"){
+        if (run.enemy.hp > 0) damageEnemy(m.atk * 1.9 * run.atkMul * randMul(), esc(mon.name) + "の「" + esc(sk.name) + "」！");
+      } else if (sk.type === "crit"){
+        if (run.enemy.hp > 0){
+          var crit = Math.random() < 0.6;
+          damageEnemy(m.atk * (crit ? 2.6 : 0.9) * run.atkMul * randMul(),
+            esc(mon.name) + "の「" + esc(sk.name) + "」！" + (crit ? " 大会心！" : ""), true);
+        }
+      } else if (sk.type === "heal"){
+        healParty(0.16 + mon.rare * 0.05, esc(mon.name) + "の「" + esc(sk.name) + "」！ みんなのHPが回復した。");
+      } else if (sk.type === "steal"){
+        if (run.enemy.hp > 0) damageEnemy(m.atk * run.atkMul * randMul(), esc(mon.name) + "の「" + esc(sk.name) + "」！");
+        var gain = 5 + mon.rare * 5 + lv;
+        run.earned += gain;
+        addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>お金を " + gain + "円 分けてもらった！</span>");
+      } else if (sk.type === "shield"){
+        var sh = 10 + mon.rare * 8 + lv * 2;
+        run.shield += sh;
+        addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + esc(mon.name) + "の「" + esc(sk.name) + "」！ 盾 +" + sh + "</span>");
+        healParty(0.06, null);
+      } else if (sk.type === "drain"){
+        if (run.enemy.hp > 0){
+          var dealt = damageEnemy(m.atk * 1.4 * run.atkMul * randMul(), esc(mon.name) + "の「" + esc(sk.name) + "」！");
+          var weakest = aliveMembers().sort(function(a,b){ return a.hp / a.max - b.hp / b.max; })[0];
+          if (weakest){
+            var heal = Math.min(weakest.max - weakest.hp, Math.round(dealt * 0.6));
+            weakest.hp += heal;
+            addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + esc(MON_BY_ID[weakest.id].name) + "のHPが " + heal + " 回復した。</span>");
+          }
+        }
+      } else if (sk.type === "buff"){
+        run.atkMul += 0.12;
+        addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + esc(mon.name) + "の「" + esc(sk.name) + "」！ 攻撃力が上がった。</span>");
+        if (run.enemy.hp > 0) damageEnemy(m.atk * run.atkMul * randMul(), esc(mon.name) + "の攻撃！");
+      } else if (sk.type === "revive"){
+        var dead = run.members.filter(function(x){ return x.hp <= 0; });
+        if (dead.length){
+          var target = dead[0];
+          target.hp = Math.round(target.max * 0.45);
+          addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>" + esc(mon.name) + "の「" + esc(sk.name) + "」！ " +
+            esc(MON_BY_ID[target.id].name) + "が蘇った！</span>");
+        } else {
+          healParty(0.22, esc(mon.name) + "の「" + esc(sk.name) + "」！ みんなのHPが回復した。");
+        }
+        if (run.enemy.hp > 0) damageEnemy(m.atk * 0.9 * run.atkMul * randMul(), esc(mon.name) + "の攻撃！");
+      }
+    });
+    var afterPartyHp = 0;
+    run.members.forEach(function(m){ afterPartyHp += Math.max(0, m.hp); });
+    var parts = [];
+    var dealtTotal = Math.round(beforeEnemyHp - run.enemy.hp);
+    if (dealtTotal > 0) parts.push("敵に合計 <b>" + dealtTotal + "</b> ダメージ");
+    var healedTotal = Math.round(afterPartyHp - beforePartyHp);
+    if (healedTotal > 0) parts.push("味方HP +" + healedTotal);
+    if (run.shield > beforeShield) parts.push("盾 +" + Math.round(run.shield - beforeShield));
+    if (run.earned > beforeEarned) parts.push("お金 +" + (run.earned - beforeEarned) + "円");
+    addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>とくぎ発動！ " + (parts.length ? parts.join("／") : "みんながんばった") + "。</span>");
+    sfx("rare");
+  }
+  if (cmd !== "skill" && run.cooldown > 0) run.cooldown--;
+  run.anim = cmd === "guard" ? "" : "flash";
+  renderAdventure();
+
+  setTimeout(function(){
+    if (!state.run || state.run !== run) return;
+    run.anim = "";
+    if (run.enemy.hp <= 0){ winBattle(); return; }
+    enemyTurn(defending);
+    if (!aliveMembers().length){
+      addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>みんな倒れてしまった…</span>");
+      sfx("lose");
+      run.busy = false;
+      endRun(false, false);
+      return;
+    }
+    if (run.enemy.isRare){
+      run.enemy.turnsLeft--;
+      if (run.enemy.turnsLeft <= 0){
+        addLog("<span class=\"gold-line\"><span class=\"tag-rare\">レア</span>「お年玉」はひらひらと逃げてしまった…！</span> 経験値だけもらった。");
+        gainExp(10);
+        run.busy = false;
+        run.phase = "between";
+        renderAdventure();
+        return;
+      }
+      addLog("<span class=\"gold-line\">「お年玉」はあと" + run.enemy.turnsLeft + "ターンで逃げる！</span>");
+    }
+    run.turn++;
+    run.busy = false;
+    renderAdventure();
+  }, reduced ? 80 : state.autoPlay ? 450 : 700);
+}
+function enemyTurn(defending){
+  var run = state.run, enemy = run.enemy;
+  var special = run.turn % 3 === 0;
+  function hitMember(m, mul){
+    var dmg = enemy.atk * mul * randMul();
+    if (defending) dmg *= 0.5;
+    dmg = Math.round(dmg);
+    if (run.shield > 0){
+      var absorbed = Math.min(run.shield, dmg);
+      run.shield -= absorbed; dmg -= absorbed;
+      if (absorbed > 0) addLog("<span class=\"ally\"><span class=\"tag-ally\">味方</span>盾が " + Math.round(absorbed) + " ダメージを受け止めた。</span>");
+    }
+    m.hp -= dmg;
+    run.hitIdx = m.idx;
+    addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>「" + esc(enemy.name) + "」の攻撃！ " + esc(MON_BY_ID[m.id].name) + "に <b>" + dmg + "</b> ダメージ！" +
+      (m.hp <= 0 ? " " + esc(MON_BY_ID[m.id].name) + "は倒れた…" : "") + "</span>");
+  }
+  if (special && enemy.isBoss){
+    addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>「" + esc(enemy.name) + "」の「" + esc(enemy.special) + "」！ 全員にダメージ！</span>");
+    var beforeHp = 0;
+    run.members.forEach(function(m){ beforeHp += Math.max(0, m.hp); });
+    aliveMembers().slice().forEach(function(m){ hitMember(m, enemy.aoe || 0.55); });
+    var afterHp = 0;
+    run.members.forEach(function(m){ afterHp += Math.max(0, m.hp); });
+    addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>「" + esc(enemy.special) + "」で全員に合計 <b>" + Math.round(beforeHp - afterHp) + "</b> ダメージ！</span>");
+    sfx("hurt");
+  } else if (special && !enemy.isRare){
+    var targets = aliveMembers();
+    var t = targets[Math.floor(Math.random() * targets.length)];
+    addLog("<span class=\"enemy-line\"><span class=\"tag-enemy\">敵</span>「" + esc(enemy.name) + "」の強烈な一撃！</span>");
+    hitMember(t, 1.6);
+    sfx("hurt");
+  } else {
+    var targets2 = aliveMembers();
+    var t2 = targets2[Math.floor(Math.random() * targets2.length)];
+    hitMember(t2, 1);
+    sfx("hurt");
+  }
+  if (run.turn % 3 === 2 && !enemy.isRare && aliveMembers().length && run.log.length){
+    run.log[run.log.length - 1] += " <span class=\"enemy-line\">敵は力をためている…次のターン注意！</span>";
+  }
+}
+function winBattle(){
+  var run = state.run, enemy = run.enemy;
+  var bonus = enemy.isRare || enemy.isBoss ? Math.floor(Math.random() * enemy.reward * 0.1) : Math.floor(Math.random() * 8);
+  var reward = enemy.reward + bonus;
+  run.earned += reward;
+  run.busy = false;
+  run.anim = "shaking";
+  markEnemy(enemy.key, true);
+  if (enemy.isBoss){
+    addLog("<span class=\"gold-line\">★ ボス「" + esc(enemy.name) + "」を倒した！ 報酬 " + reward + "円！ ★</span>");
+    gainExp(enemy.exp || 50);
+    sfx("win");
+    endRun(true, false);
+    return;
+  }
+  if (enemy.isRare){
+    addLog("<span class=\"gold-line\"><span class=\"tag-rare\">レア</span>★「お年玉」を捕まえた！ 中身はなんと " + reward + "円！ ★</span>");
+  } else {
+    addLog("<span class=\"gold-line\">「" + esc(enemy.name) + "」を倒した！ " + reward + "円 手に入れた。</span> 小休止してHPも少し回復。");
+  }
+  healParty(0.2, null);
+  gainExp(enemy.exp || 10);
+  sfx("win");
+  run.phase = "between";
+  renderAdventure();
+}
+function chooseEvent(ci){
+  var run = state.run;
+  if (!run || run.busy || run.phase !== "event") return;
+  var choice = run.event.choices[ci];
+  var total = choice.outcomes.reduce(function(a,o){ return a + o.w; }, 0);
+  var roll = Math.random() * total, outcome = choice.outcomes[0];
+  for (var i = 0; i < choice.outcomes.length; i++){
+    roll -= choice.outcomes[i].w;
+    if (roll <= 0){ outcome = choice.outcomes[i]; break; }
+  }
+  var ef = outcome.effect || {};
+  var notes = [];
+  if (ef.money){ run.earned += ef.money; notes.push("<span class=\"gold-line\">+" + ef.money + "円</span>"); sfx("coin"); }
+  if (ef.heal){ healParty(ef.heal, null); sfx("heal"); }
+  if (ef.dmg){
+    run.members.forEach(function(m){
+      if (m.hp > 0) m.hp = Math.max(1, m.hp - Math.round(m.max * ef.dmg));
+    });
+    sfx("hurt");
+  }
+  if (ef.atkUp){ run.atkMul += ef.atkUp; notes.push("<span class=\"good\">攻撃力×" + run.atkMul.toFixed(2) + "</span>"); }
+  if (ef.shield){ run.shield += ef.shield; notes.push("<span class=\"good\">盾 +" + ef.shield + "</span>"); }
+  addLog(esc(outcome.text) + (notes.length ? "（" + notes.join("／") + "）" : ""));
+  gainExp(6);
+  run.phase = "between";
+  renderAdventure();
+}
+function endRun(victory, retreat){
+  var run = state.run;
+  if (!run || run.ended) return;
+  run.ended = true;
+  if (retreat) addLog("お金を持って、神社へ帰ることにした。");
+  run.victory = victory;
+  run.retreat = retreat;
+  run.busy = false;
+  state.money += run.earned;
+  if (victory) state.bossClears++;
+  renderHud(); renderAmounts();
+  renderAdventure();
+  var area = document.getElementById("advArea");
+  if (area) area.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+}
+
+/* ================= 保存（自動セーブ＋保存コード） =================
+   進捗はこの端末の localStorage に自動で保存し、開き直すと続きから始まる。
+   自動セーブは遊ぶ人の端末ごとに別々で、他の人の進捗は見えない。
+   保存コードは別の端末へ移すための手動コピー用で、読み込むと自動セーブも上書きする。 */
+function saveChecksum(str){
+  var h = 5381;
+  for (var i = 0; i < str.length; i++) h = (((h << 5) + h) + str.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function encodeSaveCode(data){
+  var bytes = new TextEncoder().encode(JSON.stringify(data));
+  var bin = "";
+  for (var i = 0; i < bytes.length; i += 0x8000){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  var body = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return "ENGIMON1." + body + "." + saveChecksum(body);
+}
+function decodeSaveCode(code){
+  var parts = String(code || "").trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "ENGIMON1" || saveChecksum(parts[1]) !== parts[2]) return null;
+  try{
+    var b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var data = JSON.parse(new TextDecoder().decode(bytes));
+    return (data && data.v === 1) ? data : null;
+  }catch(e){ return null; }
+}
+function clampNum(v, min, max, fallback){
+  v = Number(v);
+  if (!isFinite(v)) return fallback;
+  return Math.min(max, Math.max(min, v));
+}
+function clampInt(v, min, max, fallback){ return Math.round(clampNum(v, min, max, fallback)); }
+function serializeRun(run){
+  if (!run) return null;
+  return {
+    stageIdx: run.stageIdx, earned: run.earned,
+    members: run.members.map(function(m){ return { id:m.id, idx:m.idx, hp:m.hp, max:m.max, atk:m.atk }; }),
+    atkMul: run.atkMul, shield: run.shield, cooldown: run.cooldown, turn: run.turn,
+    enemy: run.enemy || null,
+    eventIdx: run.event ? EVENTS.indexOf(run.event) : -1,
+    phase: run.phase, ended: !!run.ended, victory: !!run.victory, retreat: !!run.retreat,
+    lastWasEvent: !!run.lastWasEvent, usedEvents: (run.usedEvents || []).slice(),
+    bossKey: run.bossKey, bossName: run.bossName
+  };
+}
+function makeSaveData(){
+  return {
+    v: 1, money: state.money, owned: state.owned, party: state.party.slice(),
+    selectedAmount: state.selectedAmount, summonCount: state.summonCount,
+    bossClears: state.bossClears, seenEnemies: state.seenEnemies,
+    sound: state.sound, auto: state.autoPlay, run: serializeRun(state.run)
+  };
+}
+/* 自動セーブ：保存コードと同じ中身を、バージョン入りのキーで localStorage に置く。
+   状態が変わるたび（renderHud / renderAmounts / renderAdventure など）に呼ばれる。
+   localStorage が使えない環境でも、エラーで止まらずそのまま遊べるよう try/catch で囲む。 */
+var AUTO_SAVE_KEY = "engimon-save-v1";
+var autoSaveReady = false; /* 開いた直後の読み込みが終わるまでは上書きしない */
+var lastAutoSaveJson = "";
+function autoSave(){
+  if (!autoSaveReady) return;
+  if (summoning) return; /* 召喚の途中（お金だけ減った状態）は保存しない */
+  if (state.run && state.run.busy) return; /* バトルのアニメーション途中も保存しない */
+  try{
+    var json = JSON.stringify(makeSaveData());
+    if (json === lastAutoSaveJson) return;
+    window.localStorage.setItem(AUTO_SAVE_KEY, json);
+    lastAutoSaveJson = json;
+  }catch(e){ /* 保存できなくてもゲームはそのまま続く */ }
+}
+function loadAutoSave(){
+  var raw = null;
+  try{ raw = window.localStorage.getItem(AUTO_SAVE_KEY); }catch(e){ return false; }
+  if (!raw) return false;
+  try{
+    var data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || data.v !== 1) return false;
+    applySaveData(data, "続きを読み込んだ。");
+    return true;
+  }catch(e){ return false; } /* 壊れていたら初期状態で始める */
+}
+/* ページを閉じる・隠す直前にも、最後の状態を書き込む */
+window.addEventListener("pagehide", autoSave);
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden) autoSave();
+});
+function restoreEnemy(raw){
+  if (!raw || typeof raw !== "object" || !MAPS[raw.map]) return null;
+  var palette = null;
+  if (raw.palette && typeof raw.palette === "object"){
+    palette = {};
+    ["K","D","R","P","p","W","G"].forEach(function(k){
+      if (typeof raw.palette[k] === "string" && /^#[0-9a-f]{6}$/i.test(raw.palette[k])) palette[k] = raw.palette[k];
+    });
+    if (!Object.keys(palette).length) palette = null;
+  }
+  var max = clampInt(raw.max, 1, 99999, 1);
+  var hp = clampNum(raw.hp, 0, max, max);
+  var atk = clampInt(raw.atk, 0, 9999, 1);
+  var reward = clampInt(raw.reward, 0, 999999, 0);
+  var rec = clampInt(raw.rec, 0, 999999, 0);
+  var tier = clampInt(raw.tier, 0, 3, 0);
+  /* 古い保存コードの敵でも、推奨・強さは今の計算にそろえる */
+  var bossDef = null;
+  if (typeof raw.key === "string" && raw.key.indexOf("boss:") === 0 && BOSSES[raw.key.slice(5)]){
+    bossDef = BOSSES[raw.key.slice(5)];
+    var bs = bossStats(raw.key.slice(5));
+    max = Math.min(max, bs.hp); hp = Math.min(hp, max);
+    atk = bs.atk; reward = bs.reward; rec = bs.rec;
+  } else if (ENEMIES[raw.key]){
+    var es = enemyStats(raw.key);
+    max = Math.min(max, es.hp); hp = Math.min(hp, max);
+    atk = es.atk; reward = es.reward; rec = es.rec;
+  } else if (raw.key === "otoshidama"){
+    if (!tier) tier = max <= 110 ? 1 : max <= 185 ? 2 : 3;
+    rec = otoshidamaRec(tier);
+  }
+  return {
+    key: typeof raw.key === "string" ? raw.key.slice(0, 40) : "",
+    name: bossDef ? bossDef.name : (typeof raw.name === "string" ? raw.name.slice(0, 40) : "？？？？"),
+    map: bossDef ? bossDef.map : raw.map,
+    sub: bossDef ? bossDef.sub : (typeof raw.sub === "string" ? raw.sub.slice(0, 80) : ""),
+    palette: bossDef ? bossDef.palette : palette,
+    hp: hp, max: max,
+    atk: atk,
+    reward: reward,
+    rec: rec, tier: tier,
+    exp: bossDef ? bossDef.exp : clampInt(raw.exp, 0, 9999, 10),
+    special: bossDef ? bossDef.special : (typeof raw.special === "string" ? raw.special.slice(0, 40) : "とくぎ"),
+    aoe: bossDef ? bossDef.aoe : clampNum(raw.aoe, 0, 3, 0.55),
+    isBoss: bossDef ? true : !!raw.isBoss, isRare: !!raw.isRare, hidden: bossDef ? !!bossDef.hidden : !!raw.hidden,
+    evade: clampNum(raw.evade, 0, 0.95, 0),
+    turnsLeft: clampInt(raw.turnsLeft, 0, 99, 0)
+  };
+}
+function restoreRun(raw, owned, logMsg){
+  if (!raw || typeof raw !== "object" || !BOSSES[raw.bossKey]) return null;
+  if (!Array.isArray(raw.members) || !raw.members.length) return null;
+  var members = [];
+  for (var i = 0; i < raw.members.length && members.length < 4; i++){
+    var m = raw.members[i];
+    if (!m || !MON_BY_ID[m.id] || !owned[m.id]) return null;
+    var max = clampInt(m.max, 1, 99999, statsOf(MON_BY_ID[m.id], owned[m.id].lv).hp);
+    members.push({ id:m.id, idx:members.length,
+      hp: clampNum(m.hp, 0, max, max), max:max,
+      atk: clampInt(m.atk, 1, 9999, statsOf(MON_BY_ID[m.id], owned[m.id].lv).atk) });
+  }
+  var phase = ["battle","event","between"].indexOf(raw.phase) >= 0 ? raw.phase : "between";
+  var event = (raw.eventIdx >= 0 && EVENTS[raw.eventIdx]) ? EVENTS[raw.eventIdx] : null;
+  var lastWasEvent = !!raw.lastWasEvent && !!event;
+  if (phase === "event" && !event) return null;
+  var enemy = restoreEnemy(raw.enemy);
+  if (phase === "battle" && !enemy) return null;
+  var used = [];
+  if (Array.isArray(raw.usedEvents)) raw.usedEvents.forEach(function(n){
+    n = clampInt(n, -1, EVENTS.length - 1, -1);
+    if (n >= 0 && used.indexOf(n) < 0) used.push(n);
+  });
+  return {
+    stageIdx: clampInt(raw.stageIdx, 0, STAGES.length - 1, 0),
+    earned: clampInt(raw.earned, 0, 9999999, 0),
+    members: members,
+    atkMul: clampNum(raw.atkMul, 0.5, 5, 1),
+    shield: clampNum(raw.shield, 0, 99999, 0),
+    cooldown: clampInt(raw.cooldown, 0, 9, 0),
+    turn: clampInt(raw.turn, 1, 999, 1),
+    enemy: enemy, event: event, phase: phase,
+    log: [logMsg || "保存コードから、続きを読み込んだ。"],
+    busy: false, ended: !!raw.ended, victory: !!raw.victory, retreat: !!raw.retreat,
+    logOpen: false, logShown: 0, logTimer: null, logPlaying: false, lastAutoCmd: "",
+    anim: "", hitIdx: -1, lastWasEvent: lastWasEvent, usedEvents: used,
+    bossKey: raw.bossKey,
+    bossName: BOSSES[raw.bossKey].name
+  };
+}
+function applySaveData(data, logMsg){
+  var owned = {};
+  MONSTERS.forEach(function(mon){
+    var o = data.owned && data.owned[mon.id];
+    if (!o || typeof o !== "object") return;
+    var lv = clampInt(o.lv, 1, 10, 1);
+    owned[mon.id] = { lv: lv, count: clampInt(o.count, 1, 99999, 1),
+      exp: lv >= 10 ? 0 : clampInt(o.exp, 0, 99999, 0) };
+  });
+  var party = [];
+  if (Array.isArray(data.party)) data.party.forEach(function(id){
+    if (owned[id] && party.indexOf(id) < 0 && party.length < 4) party.push(id);
+  });
+  var validEnemyKeys = {};
+  Object.keys(ENEMIES).forEach(function(k){ validEnemyKeys[k] = true; });
+  Object.keys(BOSSES).forEach(function(k){ validEnemyKeys["boss:" + k] = true; });
+  validEnemyKeys.otoshidama = true;
+  var seen = {};
+  if (data.seenEnemies && typeof data.seenEnemies === "object"){
+    Object.keys(data.seenEnemies).forEach(function(k){
+      var r = data.seenEnemies[k];
+      if (!validEnemyKeys[k] || !r || typeof r !== "object") return;
+      seen[k] = { seen: clampInt(r.seen, 0, 99999, 0), defeated: clampInt(r.defeated, 0, 99999, 0) };
+    });
+  }
+  state.money = clampInt(data.money, 0, 9999999, 10);
+  state.owned = owned;
+  state.party = party;
+  state.selectedAmount = AMOUNTS.some(function(a){ return a.yen === data.selectedAmount; })
+    ? data.selectedAmount : 10;
+  state.summonCount = clampInt(data.summonCount, 0, 999999, 0);
+  state.bossClears = clampInt(data.bossClears, 0, 99999, 0);
+  state.seenEnemies = seen;
+  state.sound = data.sound !== false;
+  state.autoPlay = data.auto === true;
+  state.run = restoreRun(data.run, owned, logMsg);
+  summoning = false;
+  var resultEl = document.getElementById("summonResult");
+  resultEl.classList.remove("show"); resultEl.innerHTML = "";
+  var soundBtn = document.getElementById("soundBtn");
+  soundBtn.setAttribute("aria-pressed", state.sound ? "true" : "false");
+  soundBtn.setAttribute("aria-label", state.sound ? "音を消す" : "音を出す");
+  if (!state.sound) stopBgm();
+  renderHud(); renderAmounts(); renderParty(); renderAdventure(); renderZukan();
+}
+function setSaveStatus(msg){ document.getElementById("saveStatus").textContent = msg; }
+function copySaveCode(){
+  var box = document.getElementById("saveCode");
+  var code = box.value.trim();
+  if (!code){ setSaveStatus("先に「保存コードを作ってコピー」を押してね。"); return; }
+  box.focus(); box.select();
+  function done(ok){
+    setSaveStatus(ok
+      ? "保存コードをコピーしたよ。メモなどに貼って残してね。次に開いたときや、別の端末で読み込むときに使えるよ。"
+      : "コードを選択したよ。長押しや右クリックでコピーして、メモなどに貼って残してね。次に開いたときや、別の端末で読み込むときに使えるよ。");
+    if (ok) toast("保存コードをコピーしました");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(function(){ done(true); }, function(){
+      var ok = false;
+      try{ ok = document.execCommand("copy"); }catch(e){}
+      done(ok);
+    });
+  } else {
+    var ok2 = false;
+    try{ ok2 = document.execCommand("copy"); }catch(e){}
+    done(ok2);
+  }
+}
+document.getElementById("makeSaveBtn").addEventListener("click", function(){
+  document.getElementById("saveCode").value = encodeSaveCode(makeSaveData());
+  sfx("coin");
+  copySaveCode();
+});
+document.getElementById("copySaveBtn").addEventListener("click", function(){
+  sfx("click"); copySaveCode();
+});
+document.getElementById("loadSaveBtn").addEventListener("click", function(){
+  var data = decodeSaveCode(document.getElementById("saveCode").value);
+  if (!data){
+    setSaveStatus("コードが読み取れなかったよ。保存コードを全部貼り付けているか、確認してね。");
+    toast("保存コードが読み取れません");
+    return;
+  }
+  applySaveData(data);
+  lastAutoSaveJson = ""; /* 同じ内容でも、自動セーブをこの内容で上書きする */
+  autoSave();
+  sfx("summon");
+  setSaveStatus("続きを読み込んだよ。お金 " + state.money + "円、仲間 " + ownedCount() + "種から再開だよ。");
+  toast("続きを読み込みました");
+  switchTab(state.run && !state.run.ended ? "adv" : "summon");
+});
+
+/* ================= 初期化 ================= */
+/* 左上のお金アイコンと、賽銭で飛ぶコイン（どちらも同じ金貨のドット絵） */
+document.getElementById("hudCoin").appendChild(pixelCanvas("coin", COIN_PALETTE));
+document.getElementById("coinFly").appendChild(pixelCanvas("coin", COIN_PALETTE));
+drawShrine();
+/* 自動セーブがあれば続きから。無い／壊れている／使えない環境では初期状態のまま */
+var restoredAutoSave = loadAutoSave();
+autoSaveReady = true;
+renderHud();
+renderAmounts();
+renderParty();
+renderAdventure();
+renderZukan();
+if (restoredAutoSave){
+  setSaveStatus("続きから再開だよ。お金 " + state.money + "円、仲間 " + ownedCount() + "種だよ。");
+  if (state.run && !state.run.ended) switchTab("adv"); /* 冒険の途中なら、その画面から再開 */
+}
+</script>
+</body>
+</html>
