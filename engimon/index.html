@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>縁起モン</title>
-<meta name="description" content="賽銭を投げて縁起モンを召喚し、4匹で冒険する紅白ドット絵ゲーム。ランダムに現れるボスや金色のレア敵お年玉、経験値レベルアップ、冒険パワー、敵図鑑、新年BGM（バトル・ボス戦で変化）、保存コードで続きから遊べる。" />
+<meta name="description" content="賽銭を投げて縁起モンを召喚し、4匹で冒険する紅白ドット絵ゲーム。ランダムに現れるボスや金色のレア敵お年玉、経験値レベルアップ、冒険パワー、敵図鑑、新年BGM（バトル・ボス戦で変化）。" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -77,33 +77,6 @@ h1 .aka{color:#ff5d73;text-shadow:4px 4px 0 #4d020d}
 .flow li{padding:5px 12px;border:2px solid var(--line);border-radius:999px;background:rgba(255,255,255,.08);color:var(--pink-l)}
 .flow li b{color:#fff;font-weight:400}
 .flow .arr{border:none;background:none;padding:5px 0;color:var(--pink)}
-.reset-note{
-  display:table;margin:14px auto 0;padding:7px 16px;border:2px dashed var(--pink);border-radius:999px;
-  background:rgba(255,255,255,.08);color:var(--pink-l);font-size:.84rem;line-height:1.7;text-align:center;
-}
-.reset-note b{color:#fff;font-weight:400}
-
-/* 保存コード（続きから遊ぶ） */
-.save-box{
-  margin:16px auto 0;max-width:580px;padding:16px 18px 14px;text-align:center;
-  border:3px solid var(--white);border-radius:16px;background:rgba(61,7,18,.78);
-  box-shadow:0 6px 0 rgba(0,0,0,.45);
-}
-.save-title{margin:0;font-size:1.18rem;font-weight:400;letter-spacing:.08em;color:#fff}
-.save-box p{margin:9px 0 0;color:var(--muted);line-height:1.85;font-size:.92rem;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
-.save-box p b{color:#fff}
-.save-box .save-warn{color:var(--pink-l);font-size:.88rem}
-.save-label{display:block;margin:14px 0 6px;text-align:left;color:var(--pink-l);font-size:.82rem;letter-spacing:.14em}
-.save-code{
-  width:100%;min-height:76px;resize:vertical;padding:10px 12px;border:2px solid var(--pink);border-radius:11px;
-  background:#2b0209;color:#ffeef2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  font-size:.8rem;line-height:1.6;word-break:break-all;
-}
-.save-code::placeholder{color:#c98a99;font-family:"Zen Maru Gothic",sans-serif}
-.save-code:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.save-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
-.save-status{min-height:1.85em;color:var(--gold) !important}
-
 /* Tabs */
 .tabs{
   position:sticky;top:calc(84px + env(safe-area-inset-top,0px));z-index:29;
@@ -480,7 +453,7 @@ footer .thanks{color:var(--pink);letter-spacing:.24em;text-indent:.24em;font-siz
 @media (min-width:560px){.detail-pop-backdrop{align-items:center}}
 
 /* 冒険タブ：敵・味方・ログ・コマンドをスマホ1画面に収める */
-body.adv-mode .event-tag,body.adv-mode h1,body.adv-mode .lead,body.adv-mode .flow,body.adv-mode .reset-note,body.adv-mode .save-box,body.adv-mode footer{display:none}
+body.adv-mode .event-tag,body.adv-mode h1,body.adv-mode .lead,body.adv-mode .flow,body.adv-mode footer{display:none}
 body.adv-mode main{padding-top:8px;padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 body.adv-mode .hud{position:static;padding:6px 12px;gap:8px}
 body.adv-mode .hud .coin{width:34px;height:34px}
@@ -597,24 +570,6 @@ body.adv-mode .sub-btn{min-height:48px;padding:9px 16px;font-size:.96rem}
     <li><b>冒険</b> お金を集める</li><li class="arr">▶</li>
     <li><b>図鑑</b> 全24種</li>
   </ul>
-  <p class="reset-note">※ そのまま閉じると進捗は消えます。続きから遊びたいときは、<b>保存コード</b>を作って残してね</p>
-
-  <section class="save-box" aria-labelledby="saveTitle">
-    <h2 class="save-title" id="saveTitle">保存コードで続きから遊ぶ</h2>
-    <p>遊び終わる前に「保存コードを作ってコピー」して、コードをメモなどに残してね。次に開いたとき、下の欄にコードを貼り付けて「続きから読み込む」を押すと、冒険の途中からでも続きが遊べます。</p>
-    <p class="save-warn">※ 保存コードを作らずそのまま閉じると、進捗は消えてしまいます。別の端末やブラウザでも、同じコードで続きから遊べます。</p>
-    <div class="save-actions">
-      <button class="sub-btn primary" id="makeSaveBtn" type="button">保存コードを作ってコピー</button>
-    </div>
-    <label class="save-label" for="saveCode">保存コード</label>
-    <textarea class="save-code" id="saveCode" rows="3" spellcheck="false" placeholder="ここに保存コードが表示されます。続きから遊ぶときは、保存しておいたコードをここに貼り付けてね"></textarea>
-    <div class="save-actions">
-      <button class="sub-btn" id="copySaveBtn" type="button">コードをコピー</button>
-      <button class="sub-btn primary" id="loadSaveBtn" type="button">続きから読み込む</button>
-    </div>
-    <p class="save-status" id="saveStatus" aria-live="polite"></p>
-  </section>
-
   <nav class="tabs" role="tablist" aria-label="メニュー">
     <button class="tab-btn" id="tab-summon" role="tab" aria-selected="true" aria-controls="panel-summon" type="button">召喚<span class="tab-sub">SUMMON</span></button>
     <button class="tab-btn" id="tab-party" role="tab" aria-selected="false" aria-controls="panel-party" type="button">編成<span class="badge" id="partyBadge">0/4</span><span class="tab-sub">PARTY</span></button>
@@ -680,8 +635,7 @@ body.adv-mode .sub-btn{min-height:48px;padding:9px 16px;font-size:.96rem}
   <footer>
     <div class="thanks">THANK YOU FOR PLAYING</div>
     今年もよろしくお願いします。<br />
-    賽銭は、気持ちが大事です。<br />
-    ※ そのまま閉じると進捗は消えます。続きから遊ぶときは保存コードを使ってね。
+    賽銭は、気持ちが大事です。
   </footer>
 </main>
 <div class="detail-pop-backdrop" id="detailPop" hidden>
@@ -3168,37 +3122,9 @@ function endRun(victory, retreat){
   if (area) area.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
 }
 
-/* ================= 保存（自動セーブ＋保存コード） =================
-   進捗はこの端末の localStorage に自動で保存し、開き直すと続きから始まる。
-   自動セーブは遊ぶ人の端末ごとに別々で、他の人の進捗は見えない。
-   保存コードは別の端末へ移すための手動コピー用で、読み込むと自動セーブも上書きする。 */
-function saveChecksum(str){
-  var h = 5381;
-  for (var i = 0; i < str.length; i++) h = (((h << 5) + h) + str.charCodeAt(i)) >>> 0;
-  return h.toString(36);
-}
-function encodeSaveCode(data){
-  var bytes = new TextEncoder().encode(JSON.stringify(data));
-  var bin = "";
-  for (var i = 0; i < bytes.length; i += 0x8000){
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  }
-  var body = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return "ENGIMON1." + body + "." + saveChecksum(body);
-}
-function decodeSaveCode(code){
-  var parts = String(code || "").trim().split(".");
-  if (parts.length !== 3 || parts[0] !== "ENGIMON1" || saveChecksum(parts[1]) !== parts[2]) return null;
-  try{
-    var b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    while (b64.length % 4) b64 += "=";
-    var bin = atob(b64);
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var data = JSON.parse(new TextDecoder().decode(bytes));
-    return (data && data.v === 1) ? data : null;
-  }catch(e){ return null; }
-}
+/* ================= 保存（自動セーブ） =================
+   この端末の localStorage に自動で保存し、開き直すと続きから始まる。
+   自動セーブは遊ぶ人の端末ごとに別々で、他の人のデータは見えない。 */
 function clampNum(v, min, max, fallback){
   v = Number(v);
   if (!isFinite(v)) return fallback;
@@ -3226,7 +3152,7 @@ function makeSaveData(){
     sound: state.sound, auto: state.autoPlay, run: serializeRun(state.run)
   };
 }
-/* 自動セーブ：保存コードと同じ中身を、バージョン入りのキーで localStorage に置く。
+/* 自動セーブ：状態をバージョン入りのキーで localStorage に置く。
    状態が変わるたび（renderHud / renderAmounts / renderAdventure など）に呼ばれる。
    localStorage が使えない環境でも、エラーで止まらずそのまま遊べるよう try/catch で囲む。 */
 var AUTO_SAVE_KEY = "engimon-save-v1";
@@ -3275,7 +3201,7 @@ function restoreEnemy(raw){
   var reward = clampInt(raw.reward, 0, 999999, 0);
   var rec = clampInt(raw.rec, 0, 999999, 0);
   var tier = clampInt(raw.tier, 0, 3, 0);
-  /* 古い保存コードの敵でも、推奨・強さは今の計算にそろえる */
+  /* 古い保存データの敵でも、推奨・強さは今の計算にそろえる */
   var bossDef = null;
   if (typeof raw.key === "string" && raw.key.indexOf("boss:") === 0 && BOSSES[raw.key.slice(5)]){
     bossDef = BOSSES[raw.key.slice(5)];
@@ -3340,7 +3266,7 @@ function restoreRun(raw, owned, logMsg){
     cooldown: clampInt(raw.cooldown, 0, 9, 0),
     turn: clampInt(raw.turn, 1, 999, 1),
     enemy: enemy, event: event, phase: phase,
-    log: [logMsg || "保存コードから、続きを読み込んだ。"],
+    log: [logMsg || "続きを読み込んだ。"],
     busy: false, ended: !!raw.ended, victory: !!raw.victory, retreat: !!raw.retreat,
     logOpen: false, logShown: 0, logTimer: null, logPlaying: false, lastAutoCmd: "",
     anim: "", hitIdx: -1, lastWasEvent: lastWasEvent, usedEvents: used,
@@ -3393,54 +3319,6 @@ function applySaveData(data, logMsg){
   if (!state.sound) stopBgm();
   renderHud(); renderAmounts(); renderParty(); renderAdventure(); renderZukan();
 }
-function setSaveStatus(msg){ document.getElementById("saveStatus").textContent = msg; }
-function copySaveCode(){
-  var box = document.getElementById("saveCode");
-  var code = box.value.trim();
-  if (!code){ setSaveStatus("先に「保存コードを作ってコピー」を押してね。"); return; }
-  box.focus(); box.select();
-  function done(ok){
-    setSaveStatus(ok
-      ? "保存コードをコピーしたよ。メモなどに貼って残してね。次に開いたときや、別の端末で読み込むときに使えるよ。"
-      : "コードを選択したよ。長押しや右クリックでコピーして、メモなどに貼って残してね。次に開いたときや、別の端末で読み込むときに使えるよ。");
-    if (ok) toast("保存コードをコピーしました");
-  }
-  if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(code).then(function(){ done(true); }, function(){
-      var ok = false;
-      try{ ok = document.execCommand("copy"); }catch(e){}
-      done(ok);
-    });
-  } else {
-    var ok2 = false;
-    try{ ok2 = document.execCommand("copy"); }catch(e){}
-    done(ok2);
-  }
-}
-document.getElementById("makeSaveBtn").addEventListener("click", function(){
-  document.getElementById("saveCode").value = encodeSaveCode(makeSaveData());
-  sfx("coin");
-  copySaveCode();
-});
-document.getElementById("copySaveBtn").addEventListener("click", function(){
-  sfx("click"); copySaveCode();
-});
-document.getElementById("loadSaveBtn").addEventListener("click", function(){
-  var data = decodeSaveCode(document.getElementById("saveCode").value);
-  if (!data){
-    setSaveStatus("コードが読み取れなかったよ。保存コードを全部貼り付けているか、確認してね。");
-    toast("保存コードが読み取れません");
-    return;
-  }
-  applySaveData(data);
-  lastAutoSaveJson = ""; /* 同じ内容でも、自動セーブをこの内容で上書きする */
-  autoSave();
-  sfx("summon");
-  setSaveStatus("続きを読み込んだよ。お金 " + state.money + "円、仲間 " + ownedCount() + "種から再開だよ。");
-  toast("続きを読み込みました");
-  switchTab(state.run && !state.run.ended ? "adv" : "summon");
-});
-
 /* ================= 初期化 ================= */
 /* 左上のお金アイコンと、賽銭で飛ぶコイン（どちらも同じ金貨のドット絵） */
 document.getElementById("hudCoin").appendChild(pixelCanvas("coin", COIN_PALETTE));
@@ -3455,7 +3333,6 @@ renderParty();
 renderAdventure();
 renderZukan();
 if (restoredAutoSave){
-  setSaveStatus("続きから再開だよ。お金 " + state.money + "円、仲間 " + ownedCount() + "種だよ。");
   if (state.run && !state.run.ended) switchTab("adv"); /* 冒険の途中なら、その画面から再開 */
 }
 </script>
