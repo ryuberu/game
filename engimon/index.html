@@ -419,6 +419,26 @@ body.adv-mode .boss-select-btn{min-height:52px;font-size:.9rem}
 
 footer{margin-top:44px;text-align:center;color:var(--muted);line-height:2;font-size:.95rem}
 footer .thanks{color:var(--pink);letter-spacing:.24em;text-indent:.24em;font-size:.88rem}
+/* リセットは目立たないようフッターの一番下に小さく置く */
+.reset-row{margin-top:22px}
+.reset-btn{
+  min-height:44px;padding:10px 16px;background:none;border:none;color:var(--faint);
+  font-size:.82rem;letter-spacing:.08em;text-decoration:underline;text-underline-offset:4px;opacity:.75;
+}
+.reset-btn:hover,.reset-btn:focus-visible{color:var(--pink-l);opacity:1}
+/* リセットの最終確認ポップアップ（詳細ポップアップと同じ見た目） */
+.reset-pop-backdrop{z-index:70}
+.reset-pop .reset-pop-mark{
+  width:44px;height:44px;margin:0 auto;display:grid;place-items:center;border:3px solid var(--red);
+  border-radius:50%;background:#ffeef2;color:var(--red-d);font-size:1.4rem;line-height:1;
+}
+.reset-pop h2{margin:12px 0 0;font-size:1.45rem;font-weight:400;color:var(--red-dd);line-height:1.5}
+.reset-pop p{margin:12px 0 0;color:#7a2436;line-height:1.9;font-family:"Zen Maru Gothic",sans-serif;font-weight:500}
+.reset-pop p b{color:var(--red-d)}
+.reset-pop-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px}
+.reset-confirm-btn{color:var(--red-d);border-color:var(--red-d)}
+.reset-confirm-btn:hover:not(:disabled){background:#ffeef2}
+@media (min-width:560px){.reset-pop-actions{grid-template-columns:1fr 1.25fr}}
 .toast{
   position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   transform:translate(-50%,16px);background:var(--white);color:var(--red-dd);font-size:1rem;letter-spacing:.05em;
@@ -636,12 +656,30 @@ body.adv-mode .sub-btn{min-height:48px;padding:9px 16px;font-size:.96rem}
     <div class="thanks">THANK YOU FOR PLAYING</div>
     今年もよろしくお願いします。<br />
     賽銭は、気持ちが大事です。
+    <div class="reset-row">
+      <button class="reset-btn" id="resetBtn" type="button">最初からやり直す</button>
+    </div>
   </footer>
 </main>
 <div class="detail-pop-backdrop" id="detailPop" hidden>
   <div class="detail-pop" role="dialog" aria-modal="true" aria-label="詳細ポップアップ">
     <div id="detailPopBody"></div>
     <button class="sub-btn primary detail-pop-close" id="detailPopClose" type="button">閉じる</button>
+  </div>
+</div>
+<div class="detail-pop-backdrop reset-pop-backdrop" id="resetPop" hidden>
+  <div class="detail-pop reset-pop" role="alertdialog" aria-modal="true" aria-labelledby="resetPopTitle" aria-describedby="resetPopDesc">
+    <p class="reset-pop-mark" aria-hidden="true">！</p>
+    <h2 id="resetPopTitle">最初からやり直しますか？</h2>
+    <p id="resetPopDesc">
+      進捗はすべて削除されます。<br />
+      お金・仲間・レベル・編成・図鑑・ボス討伐・冒険の途中も消えて、10円の最初に戻ります。<br />
+      <b>この操作は元に戻せません。</b>
+    </p>
+    <div class="reset-pop-actions">
+      <button class="sub-btn primary" id="resetCancelBtn" type="button">やめる</button>
+      <button class="sub-btn reset-confirm-btn" id="resetConfirmBtn" type="button">すべて削除して最初から</button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -1935,6 +1973,7 @@ function pickMonster(rare){
   return cands[cands.length - 1];
 }
 var summoning = false;
+var summonTimer = null; /* リセット時に召喚の途中結果が復活しないよう止められるようにする */
 document.getElementById("summonBtn").addEventListener("click", function(){
   if (summoning) return;
   var amount = currentAmount();
@@ -1950,7 +1989,8 @@ document.getElementById("summonBtn").addEventListener("click", function(){
   if (!reduced){ wrap.classList.add("shaking"); coin.classList.add("fly"); }
   var resultEl = document.getElementById("summonResult");
   resultEl.classList.remove("show"); resultEl.innerHTML = "";
-  setTimeout(function(){
+  summonTimer = setTimeout(function(){
+    summonTimer = null;
     var rare = pickRarity(amount.rates);
     if (state.summonCount === 0 && rare < 2) rare = 2; /* 初回はR以上確定 */
     state.summonCount++;
@@ -2641,6 +2681,7 @@ function autoReady(){
   var run = state.run;
   return !!(state.autoPlay && run && !run.ended && !run.busy && !logBusy(run) && !run.logOpen &&
     document.getElementById("detailPop").hidden &&
+    document.getElementById("resetPop").hidden &&
     !document.getElementById("panel-adv").hidden && !document.hidden);
 }
 function scheduleAuto(delay){
@@ -3319,6 +3360,77 @@ function applySaveData(data, logMsg){
   if (!state.sound) stopBgm();
   renderHud(); renderAmounts(); renderParty(); renderAdventure(); renderZukan();
 }
+/* ================= リセット（最初からやり直す） =================
+   フッターの一番下の小さいボタンから、最終確認ポップアップを経て実行する。
+   進捗（お金・仲間・レベル・編成・図鑑・ボス討伐・冒険の途中）はすべて消え、
+   自動セーブもまっさらな状態で保存し直すので、開き直しても最初から始まる。
+   音のオン・オフだけは設定として残す。 */
+function showResetPop(){
+  sfx("click");
+  document.getElementById("detailPop").hidden = true;
+  document.getElementById("resetPop").hidden = false;
+  /* 誤って消さないよう、最初は「やめる」にフォーカスする */
+  document.getElementById("resetCancelBtn").focus({ preventScroll: true });
+}
+function hideResetPop(returnFocus){
+  document.getElementById("resetPop").hidden = true;
+  if (returnFocus) document.getElementById("resetBtn").focus({ preventScroll: true });
+}
+function resetProgress(){
+  hideResetPop(false);
+  document.getElementById("detailPop").hidden = true;
+  /* 進行中のタイマーを止め、古い状態があとから復活しないようにする
+     （バトルのタイマーは state.run が変われば自分で止まる） */
+  if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if (summonTimer){ clearTimeout(summonTimer); summonTimer = null; }
+  if (state.run && state.run.logTimer) clearTimeout(state.run.logTimer);
+  clearTimeout(toastTimer);
+  document.getElementById("toast").classList.remove("show");
+  summoning = false;
+  state.money = 10;
+  state.owned = {};
+  state.party = [];
+  state.selectedAmount = 10;
+  state.summonCount = 0;
+  state.bossClears = 0;
+  state.seenEnemies = {};
+  state.run = null;
+  state.autoPlay = false;
+  try{ window.localStorage.removeItem(AUTO_SAVE_KEY); }catch(e){}
+  lastAutoSaveJson = ""; /* 次の autoSave で、まっさらな状態を書き直す */
+  var resultEl = document.getElementById("summonResult");
+  resultEl.classList.remove("show"); resultEl.innerHTML = "";
+  document.getElementById("shrineWrap").classList.remove("shaking");
+  document.getElementById("coinFly").classList.remove("fly");
+  renderHud(); renderAmounts(); renderParty(); renderAdventure(); renderZukan();
+  autoSave();
+  switchTab("summon");
+  toast("最初から始めました");
+  document.getElementById("tab-summon").focus({ preventScroll: true });
+}
+document.getElementById("resetBtn").addEventListener("click", showResetPop);
+document.getElementById("resetCancelBtn").addEventListener("click", function(){
+  sfx("click"); hideResetPop(true);
+});
+document.getElementById("resetConfirmBtn").addEventListener("click", function(){
+  sfx("click"); resetProgress();
+});
+document.getElementById("resetPop").addEventListener("click", function(e){
+  if (e.target === this) hideResetPop(true); /* 背景タップは「やめる」扱い */
+});
+document.addEventListener("keydown", function(e){
+  if (document.getElementById("resetPop").hidden) return;
+  if (e.key === "Escape"){ e.preventDefault(); hideResetPop(true); return; }
+  if (e.key !== "Tab") return;
+  var cancel = document.getElementById("resetCancelBtn");
+  var confirm = document.getElementById("resetConfirmBtn");
+  if (e.shiftKey && document.activeElement === cancel){ e.preventDefault(); confirm.focus(); }
+  else if (!e.shiftKey && document.activeElement === confirm){ e.preventDefault(); cancel.focus(); }
+  else if (document.activeElement !== cancel && document.activeElement !== confirm){
+    e.preventDefault(); cancel.focus();
+  }
+});
+
 /* ================= 初期化 ================= */
 /* 左上のお金アイコンと、賽銭で飛ぶコイン（どちらも同じ金貨のドット絵） */
 document.getElementById("hudCoin").appendChild(pixelCanvas("coin", COIN_PALETTE));
